@@ -8,6 +8,13 @@ const REASONS = {
 
 const state = {
   payload: null,
+  interests: (() => {
+    try {
+      return JSON.parse(localStorage.getItem("radar.interests.v1") || "[]") || [];
+    } catch {
+      return [];
+    }
+  })(),
   decisions: loadDecisions(),
   status: "all",
   query: "",
@@ -93,12 +100,32 @@ function render() {
 
 function renderTags() {
   const sel = $("#tagFilter");
-  const tags = allTags(state.payload?.ideas || []);
+  const ideas = state.payload?.ideas || [];
+  const tags = allTags(ideas);
+  const starred = ideas.filter((i) => (i.tags || []).some((t) => state.interests.includes(t))).length;
   sel.innerHTML =
     '<option value="all">全部标签</option>' +
+    (starred ? `<option value="star">★ 关注 (${starred})</option>` : "") +
     tags.map(([tag, n]) => `<option value="${esc(tag)}">${esc(tag)} (${n})</option>`).join("");
-  if (!tags.some(([tag]) => tag === state.tag)) state.tag = "all";
+  if (state.tag === "star" && !starred) state.tag = "all";
+  if (state.tag !== "all" && state.tag !== "star" && !tags.some(([tag]) => tag === state.tag)) {
+    state.tag = "all";
+  }
   sel.value = state.tag;
+}
+
+function toggleInterest(tag) {
+  const set = new Set(state.interests);
+  set.has(tag) ? set.delete(tag) : set.add(tag);
+  state.interests = [...set].sort();
+  try {
+    localStorage.setItem("radar.interests.v1", JSON.stringify(state.interests));
+  } catch {
+    toast("本机存储不可用");
+  }
+  renderTags();
+  renderList();
+  toast(set.has(tag) ? `已关注 #${tag}` : `已取消关注 #${tag}`);
 }
 
 async function loadIndex() {
@@ -222,11 +249,14 @@ function renderTabs() {
 function renderList() {
   const list = $("#list");
   const ideas = sortedIdeas();
-  const filtered = filterIdeas(
+  let filtered = filterIdeas(
     ideas,
-    { status: state.status, query: state.query, tag: state.tag },
+    { status: state.status, query: state.query, tag: state.tag === "star" ? "all" : state.tag },
     state.decisions
   );
+  if (state.tag === "star") {
+    filtered = filtered.filter((i) => (i.tags || []).some((t) => state.interests.includes(t)));
+  }
   if (!state.payload) return;
   if (!filtered.length) {
     renderEmpty(
@@ -466,6 +496,11 @@ function bind() {
     load(state.date);
   });
   $("#list").addEventListener("click", (e) => {
+    const interest = e.target.closest("[data-interest]");
+    if (interest) {
+      toggleInterest(interest.dataset.interest);
+      return;
+    }
     const card = e.target.closest("[data-id]");
     const btn = e.target.closest("[data-act]");
     if (!card || !btn) return;

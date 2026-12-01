@@ -68,6 +68,11 @@ fields; producers should not remove fields without bumping the version.
 `{ "https://example.com/story": "2026-12-01" }` — URL to last-seen date.
 Entries older than 14 days are pruned.
 
+### Browser state
+
+- `radar.interests.v1`: array of starred tag names.
+- `radar.decisions.v1`: `{ [ideaId]: { status: "do"|"skip", reason, note, at } }`.
+
 ### `radar/data/feed.xml`
 
 RSS 2.0 feed of the three latest ideas. Each `<item>` has `title`, `link`,
