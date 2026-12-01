@@ -63,6 +63,17 @@ fields; producers should not remove fields without bumping the version.
 }
 ```
 
+### `radar/data/interests.json`
+
+Optional server-side interest config, exported from the UI's “关注配置” button:
+
+```json
+{ "tags": ["AI", "财务"] }
+```
+
+`radar/collect.py` adds a +25 score bonus to candidates whose title/summary
+contains one of these words during pre-selection.
+
 ### `radar/data/seen.json`
 
 `{ "https://example.com/story": "2026-12-01" }` — URL to last-seen date.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — 2026-12-01
+
+- Shared `ui-kit.mjs` inlined into all three builds: `esc`, `toast`,
+  `trapFocus`, `callAi` no longer duplicated.
+- Radar server-side interest config: UI exports `interests.json`; collector
+  adds a +25 pre-selection bonus for matching candidates.
+
 ## 0.4.1 — 2026-12-01
 
 - Cockpit: per-app 30-day trend series in addition to 14-day compatibility.

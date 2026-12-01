@@ -23,14 +23,6 @@ const state = {
 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
-const esc = (value) =>
-  String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-
 function load(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -49,15 +41,6 @@ function save(key, value) {
     toast("本机存储空间不足，请先导出备份");
     return false;
   }
-}
-
-let toastTimer = null;
-function toast(message) {
-  const el = $("#toast");
-  el.textContent = message;
-  el.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
 }
 
 function shiftMonth(month, delta) {
@@ -642,7 +625,7 @@ async function aiReport() {
 4) 一个本月决策（只做一件事）。
 不要用表格，不要用 Markdown 标题，用短段落。所有数字必须来自数据。
 数据：${JSON.stringify(payload)}`;
-    const text = await callAi(prompt, 900);
+    const text = await callAi(prompt, { endpoint: AI_URL, maxTokens: 900, cooldownKey: "moneyx.ai.last" });
     state.aiText = text;
     state.aiMonth = state.month;
     renderReport();
@@ -677,7 +660,7 @@ async function aiFund() {
     };
     const prompt = `你是我的基金体检顾问。只根据下面的聚合数据，指出集中度、主题重叠、费率拖累，给出 3 条不超过 250 字的中文建议。不要推荐具体基金，不要预测涨跌。
 数据：${JSON.stringify(payload)}`;
-    const text = await callAi(prompt, 700);
+    const text = await callAi(prompt, { endpoint: AI_URL, maxTokens: 700, cooldownKey: "moneyx.ai.last" });
     state.fundAiText = text;
     renderFund();
     toast("体检完成");
@@ -690,39 +673,6 @@ async function aiFund() {
       b.disabled = false;
       b.textContent = "AI 体检";
     }
-  }
-}
-
-async function callAi(prompt, maxTokens) {
-  const last = Number(localStorage.getItem("moneyx.ai.last") || 0);
-  const wait = 30000 - (Date.now() - last);
-  if (wait > 0) throw new Error(`请等待 ${Math.ceil(wait / 1000)} 秒再试`);
-  localStorage.setItem("moneyx.ai.last", String(Date.now()));
-  if (location.protocol === "file:") {
-    throw new Error("file:// 模式无法调用 AI，请通过 HTTP(S) 访问，或设置 window.AI_ENDPOINT");
-  }
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 60000);
-  try {
-    const resp = await fetch(AI_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }],
-        temperature: 0.4,
-        max_tokens: maxTokens,
-        stream: false,
-      }),
-      signal: ctrl.signal,
-    });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const data = await resp.json();
-    const content = data?.choices?.[0]?.message?.content;
-    if (!content) throw new Error("空响应");
-    return content.trim();
-  } finally {
-    clearTimeout(timer);
   }
 }
 

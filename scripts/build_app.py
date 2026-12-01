@@ -38,10 +38,11 @@ def build(app: str, check_only: bool = False) -> Path:
     html = read(src / "index.html")
     css = read(src / "style.css")
     core = strip_module(read(src / "core.mjs"))
+    ui_kit = strip_module(read(ROOT / "shared" / "ui-kit.mjs"))
     ui = strip_module(read(src / "ui.mjs"))
     out = (
         html.replace("/*__CSS__*/", css)
-        .replace("/*__CORE__*/", core)
+        .replace("/*__CORE__*/", ui_kit + "\n" + core)
         .replace("/*__UI__*/", ui)
     )
     for token in ("/*__CSS__*/", "/*__CORE__*/", "/*__UI__*/"):

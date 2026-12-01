@@ -331,8 +331,12 @@ def normalize(ideas: list[dict], items: list[dict], app_ids: set[str]) -> list[d
     return out
 
 
-def preselect(items: list[dict], n: int = 3) -> list[tuple[int, dict, str]]:
+def preselect(
+    items: list[dict], n: int = 3, interests: list[str] | None = None
+) -> list[tuple[int, dict, str]]:
     """Cheap deterministic shortlist: Ask HN / Show HN / heat, one per source."""
+    keywords = [str(x).strip().lower() for x in (interests or []) if str(x).strip()]
+
     def need_score(item: dict) -> float:
         score = float(item.get("score") or 0) + float(item.get("comments") or 0) * 2
         if item.get("kind") == "ask":
@@ -345,6 +349,9 @@ def preselect(items: list[dict], n: int = 3) -> list[tuple[int, dict, str]]:
         for word in ("how do you", "i built", "pain", "problem", "struggle", "wish", "need", "looking for"):
             if word in text:
                 score += 15
+        for word in keywords:
+            if word in text:
+                score += 25
         for word in ("raises", "funding", "acquired", "ipo", "stock", "layoff"):
             if word in text:
                 score -= 500
@@ -506,6 +513,18 @@ def atomic_write(path: Path, text: str) -> None:
     os.replace(tmp, path)
 
 
+# ---------------------------------------------------------------- interests
+def load_interests(path: Path) -> list[str]:
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        values = data.get("tags") or data.get("keywords") or []
+        return [str(x).strip() for x in values if str(x).strip()][:8]
+    except (json.JSONDecodeError, OSError):
+        return []
+
+
 # ---------------------------------------------------------------- cache
 def save_cache(out_dir: Path, name: str, items: list[dict], today: str) -> None:
     cache = out_dir / "cache"
@@ -638,6 +657,7 @@ def main() -> int:
     ap.add_argument("--skip-if-full", action="store_true", help="if today's latest.json is a full AI run, exit")
     ap.add_argument("--no-dedup", action="store_true", help="disable cross-day URL dedup")
     ap.add_argument("--no-comments", action="store_true", help="skip HN top-comment excerpts")
+    ap.add_argument("--interests", help="path to interests.json (default: <out>/interests.json)")
     args = ap.parse_args()
 
     if args.skip_if_full:
@@ -739,8 +759,9 @@ def main() -> int:
     memo = ""
     rejected: list[dict] = []
     ideas: list[dict] = []
+    interests = load_interests(Path(args.interests or (out_dir / "interests.json")))
     if not args.no_llm:
-        picks = preselect(items)
+        picks = preselect(items, interests=interests)
         if not args.no_comments:
             for _idx, item, _reason in picks:
                 if item["source"] == "HN":
@@ -821,6 +842,7 @@ def main() -> int:
             for s in sorted({x["source"] for x in items})
         },
         "item_count": len(items),
+        "interests": interests,
         "dedup_skipped": dedup_skipped,
         "source_status": source_status,
         "ideas": ideas,

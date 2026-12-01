@@ -36,6 +36,7 @@ jobs:
           node --test radar/tests/core.test.mjs
           node --test moneyx/tests/core.test.mjs
           node --test cockpit/tests/core.test.mjs
+          node --test shared/tests/ui-kit.test.mjs
       - name: Build single-file apps
         run: |
           python scripts/build_app.py radar

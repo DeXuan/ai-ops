@@ -13,29 +13,6 @@ const state = {
 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
-const esc = (value) =>
-  String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-
-function toast(message) {
-  let el = $("#toast");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "toast";
-    el.setAttribute("role", "status");
-    el.style.cssText =
-      "position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1b232d;border:1px solid rgba(255,255,255,.18);color:#e8eef6;padding:9px 14px;border-radius:999px;font:13px -apple-system,Segoe UI,sans-serif;z-index:80";
-    document.body.appendChild(el);
-  }
-  el.textContent = message;
-  clearTimeout(el._timer);
-  el._timer = setTimeout(() => el.remove(), 2600);
-}
-
 async function load() {
   try {
     const [resp, probeResp] = await Promise.all([
@@ -327,7 +304,7 @@ async function aiWeekly() {
 3) 加入口：点名一个高访问应用，说明首页该怎么给它更多曝光。
 只根据数据说话，不要泛泛而谈，不要编造应用。用短段落，不要表格。
 数据：${JSON.stringify(payload)}`;
-    const text = await callAi(prompt, 900);
+    const text = await callAi(prompt, { endpoint: AI_URL, maxTokens: 900, cooldownKey: "cockpit.ai.last" });
     state.aiText = text;
     renderAi();
     toast("周报已生成");
@@ -337,45 +314,6 @@ async function aiWeekly() {
     state.aiBusy = false;
     btn.disabled = false;
     btn.textContent = "AI 周报";
-  }
-}
-
-async function callAi(prompt, maxTokens) {
-  const last = Number(localStorage.getItem("cockpit.ai.last") || 0);
-  const wait = 30000 - (Date.now() - last);
-  if (wait > 0) throw new Error(`请等待 ${Math.ceil(wait / 1000)} 秒再试`);
-  localStorage.setItem("cockpit.ai.last", String(Date.now()));
-  if (location.protocol === "file:") {
-    throw new Error("file:// 模式无法调用 AI，请通过 HTTP(S) 访问，或设置 window.AI_ENDPOINT");
-  }
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 60000);
-  try {
-    const resp = await fetch(AI_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }],
-        temperature: 0.4,
-        max_tokens: maxTokens,
-        stream: false,
-      }),
-      signal: ctrl.signal,
-    });
-    if (!resp.ok) {
-      throw new Error(
-        resp.status === 404 || resp.status === 501
-          ? "当前站点未配置 AI 接口（/ai/v1/）；可在页面加载前设置 window.AI_ENDPOINT"
-          : `HTTP ${resp.status}`
-      );
-    }
-    const data = await resp.json();
-    const content = data?.choices?.[0]?.message?.content;
-    if (!content) throw new Error("空响应");
-    return content.trim();
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -459,24 +397,6 @@ function closeDetail() {
   state.trigger = null;
 }
 
-function trapDetailFocus(e) {
-  if (e.key !== "Tab" || $("#detail").hidden) return;
-  const root = $("#detail .modal-card");
-  const items = [...root.querySelectorAll('button:not([disabled]), [href], input, textarea, select, [tabindex]:not([tabindex="-1"])')].filter(
-    (el) => el.offsetParent !== null
-  );
-  if (!items.length) return;
-  const first = items[0];
-  const last = items[items.length - 1];
-  if (e.shiftKey && document.activeElement === first) {
-    e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && document.activeElement === last) {
-    e.preventDefault();
-    first.focus();
-  }
-}
-
 function bind() {
   $("#tabs").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-status]");
@@ -514,7 +434,7 @@ function bind() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("#detail").hidden) closeDetail();
-    trapDetailFocus(e);
+    trapFocus($("#detail"), e);
   });
 }
 

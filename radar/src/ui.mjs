@@ -26,14 +26,6 @@ const state = {
 };
 
 const $ = (sel, root = document) => root.querySelector(sel);
-const esc = (value) =>
-  String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-
 function loadDecisions() {
   try {
     return JSON.parse(localStorage.getItem(LS_KEY) || "{}") || {};
@@ -48,21 +40,6 @@ function saveDecisions() {
   } catch {
     toast("本机存储不可用，决策只在本次会话有效");
   }
-}
-
-function toast(message) {
-  let el = $("#toast");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "toast";
-    el.setAttribute("role", "status");
-    el.style.cssText =
-      "position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1c2531;border:1px solid rgba(255,255,255,.18);color:#e8edf4;padding:9px 14px;border-radius:999px;font:13px/1.4 -apple-system,Segoe UI,sans-serif;z-index:80;box-shadow:0 10px 30px rgba(0,0,0,.45)";
-    document.body.appendChild(el);
-  }
-  el.textContent = message;
-  clearTimeout(el._timer);
-  el._timer = setTimeout(() => el.remove(), 2600);
 }
 
 async function load(date = state.date) {
@@ -423,24 +400,6 @@ function closeModal() {
   state.trigger = null;
 }
 
-function trapFocus(e) {
-  if (e.key !== "Tab" || $("#modal").hidden) return;
-  const root = $("#modal .modal-card");
-  const items = [...root.querySelectorAll('button:not([disabled]), [href], input, textarea, select, [tabindex]:not([tabindex="-1"])')].filter(
-    (el) => el.offsetParent !== null
-  );
-  if (!items.length) return;
-  const first = items[0];
-  const last = items[items.length - 1];
-  if (e.shiftKey && document.activeElement === first) {
-    e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && document.activeElement === last) {
-    e.preventDefault();
-    first.focus();
-  }
-}
-
 async function copyPrd(id) {
   const idea = findIdea(id);
   if (!idea) return;
@@ -457,6 +416,18 @@ async function copyPrd(id) {
     ta.remove();
     toast("立项卡已复制");
   }
+}
+
+function exportInterests() {
+  const blob = new Blob([JSON.stringify({ tags: state.interests }, null, 2)], {
+    type: "application/json",
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "interests.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("已导出 interests.json，请放到服务器 radar/data/ 下");
 }
 
 function exportDecisions() {
@@ -490,6 +461,7 @@ function bind() {
     renderList();
   });
   $("#export").addEventListener("click", exportDecisions);
+  $("#exportInterests").addEventListener("click", exportInterests);
   $("#reload").addEventListener("click", () => load(state.date));
   $("#dateSelect").addEventListener("change", (e) => {
     state.date = e.target.value;
@@ -532,7 +504,7 @@ function bind() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("#modal").hidden) closeModal();
-    trapFocus(e);
+    trapFocus($("#modal"), e);
   });
 }
 

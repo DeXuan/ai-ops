@@ -9,6 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from collect import (  # noqa: E402
     preselect,
+    load_interests,
     minimal_ideas,
     build_one_prompt,
     build_detail_prompt,
@@ -37,6 +38,15 @@ class PreselectTest(unittest.TestCase):
         self.assertEqual(len(picks), 3)
         self.assertEqual(len({p[1]["source"] for p in picks}), 3)
         self.assertIn("Ask HN", picks[0][1]["title"])
+
+    def test_interest_boost(self):
+        items = [
+            item("HN", "A random story", score=10),
+            item("HN", "AI agent for receipts", score=10),
+            item("GitHub", "owner/repo", kind="repo", score=5),
+        ]
+        picks = preselect(items, interests=["AI"])
+        self.assertEqual(picks[0][1]["title"], "AI agent for receipts")
 
     def test_fills_when_only_one_source(self):
         items = [item("HN", f"Story {i}", score=i) for i in range(5)]
@@ -105,6 +115,15 @@ class CommentPromptTest(unittest.TestCase):
         single = build_one_prompt(0, item, [])
         self.assertIn("comment one", batch)
         self.assertIn("comment one", single)
+
+
+class InterestsTest(unittest.TestCase):
+    def test_load_interests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "interests.json"
+            p.write_text('{"tags":["AI","财务","AI",""]}', encoding="utf-8")
+            self.assertEqual(load_interests(p), ["AI", "财务", "AI"])
+            self.assertEqual(load_interests(Path(tmp) / "missing.json"), [])
 
 
 class CacheTest(unittest.TestCase):

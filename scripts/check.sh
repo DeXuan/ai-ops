@@ -13,6 +13,7 @@ python -m unittest cockpit/tests/test_probe.py
 node --test radar/tests/core.test.mjs
 node --test moneyx/tests/core.test.mjs
 node --test cockpit/tests/core.test.mjs
+node --test shared/tests/ui-kit.test.mjs
 python scripts/build_app.py radar
 python scripts/build_app.py moneyx
 python scripts/build_app.py cockpit
