@@ -22,6 +22,9 @@ import {
   normalizeHolding,
   normalizeBudgets,
   normalizeRecurring,
+  ruleHits,
+  countRuleHits,
+  normalizeRule,
   narrative,
   aiPayload,
   toReportMarkdown,
@@ -192,6 +195,69 @@ test("applyRules first match and type filter", () => {
   assert.equal(amountRule[1].category, "x");
 });
 
+test("multi-condition rules support all/any and stop", () => {
+  const records = [
+    { id: "1", date: "2026-11-01", type: "expense", amount: 30, category: "餐饮", account: "微信", remark: "星巴克咖啡" },
+    { id: "2", date: "2026-11-02", type: "expense", amount: 300, category: "餐饮", account: "微信", remark: "星巴克礼盒" },
+    { id: "3", date: "2026-11-03", type: "income", amount: 3000, category: "工资", account: "招行卡", remark: "月薪" },
+  ];
+  const all = normalizeRule({
+    conditions: [
+      { field: "remark", op: "contains", value: "星巴克" },
+      { field: "amount", op: "lte", value: 100 },
+    ],
+    actions: { category: "咖啡" },
+    match: "all",
+  });
+  assert.equal(countRuleHits(records, all), 1);
+  assert.equal(ruleHits(records[0], all), true);
+  assert.equal(ruleHits(records[1], all), false);
+
+  const any = normalizeRule({
+    conditions: [
+      { field: "remark", op: "contains", value: "星巴克" },
+      { field: "type", op: "is", value: "income" },
+    ],
+    actions: { category: "特别" },
+    match: "any",
+  });
+  assert.equal(countRuleHits(records, any), 3);
+
+  const out = applyRules(records, [all]);
+  assert.equal(out[0].category, "咖啡");
+  assert.equal(out[1].category, "餐饮");
+  assert.equal(out[0].ruleId, all.id);
+});
+
+test("between amount condition and notContains", () => {
+  const rule = normalizeRule({
+    conditions: [
+      { field: "amount", op: "between", value: [100, 500] },
+      { field: "remark", op: "notContains", value: "退款" },
+    ],
+    actions: { category: "中额" },
+  });
+  const records = [
+    { id: "a", type: "expense", amount: 200, remark: "购物", category: "购物", account: "" },
+    { id: "b", type: "expense", amount: 200, remark: "退款", category: "购物", account: "" },
+    { id: "c", type: "expense", amount: 50, remark: "购物", category: "购物", account: "" },
+  ];
+  assert.equal(countRuleHits(records, rule), 1);
+  assert.equal(applyRules(records, [rule])[0].category, "中额");
+});
+
+test("legacy keyword rule still loads", () => {
+  const legacy = normalizeRule({ keyword: "咖啡", category: "咖啡因", account: "微信" });
+  assert.equal(legacy.conditions.length, 1);
+  assert.equal(legacy.conditions[0].value, "咖啡");
+  const out = applyRules(
+    [{ id: "1", type: "expense", amount: 10, remark: "咖啡", category: "餐饮", account: "" }],
+    [legacy]
+  );
+  assert.equal(out[0].category, "咖啡因");
+  assert.equal(out[0].account, "微信");
+});
+
 test("dedupeIncoming skips content duplicates", () => {
   const existing = [{ date: "2026-11-01", type: "expense", amount: 30, category: "咖啡", remark: "x" }];
   const incoming = [
@@ -214,6 +280,9 @@ test("budgetProgress marks over budget", () => {
   assert.equal(food.remaining, 1200);
   const over = budgetProgress(records, "2026-11", { "2026-11": { 房租: 6000 } });
   assert.equal(over.find((x) => x.category === "房租").status, "over");
+  const exact = budgetProgress(records, "2026-11", { "2026-11": { 房租: 6500 } });
+  assert.equal(exact.find((x) => x.category === "房租").pct, 100);
+  assert.equal(exact.find((x) => x.category === "房租").status, "warn");
 });
 
 test("accountSummary", () => {

@@ -69,7 +69,7 @@
 
       <div class="card">
         <h2>自动分类规则</h2>
-        <p class="muted">导入时按关键词自动归类（借鉴 Firefly III 规则引擎）。规则按顺序匹配，第一条命中生效。</p>
+        <p class="muted">导入时自动归类（借鉴 Firefly III 规则引擎）：条件可组合「且/或」，规则按顺序匹配，第一条命中即生效。</p>
         <div id="ruleList" class="rule-list"></div>
         <div class="rule-form">
           <input class="input" id="ruleKeyword" placeholder="关键词，如 星巴克" />
@@ -81,6 +81,10 @@
             <option value="">全部类型</option>
             <option value="expense">支出</option>
             <option value="income">收入</option>
+          </select>
+          <select class="input" id="ruleMatch" title="多条件组合方式">
+            <option value="all">同时满足（且）</option>
+            <option value="any">满足任一（或）</option>
           </select>
           <button class="btn primary" id="addRule" type="button">添加规则</button>
         </div>

@@ -78,7 +78,9 @@ h1 { margin: 0; font: 600 27px/1.2 var(--serif); letter-spacing: .04em; }
 .field textarea:focus { border-color: rgba(87,192,138,.45); }
 .rule-list { display: grid; gap: 6px; margin: 10px 0; }
 .rule-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; background: var(--panel-2); font-size: 12.5px; }
+.rule-conds { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .rule-kw { color: #f0c98a; font-family: var(--mono); }
+.pill.muted { color: var(--dim); }
 .rule-arrow { color: var(--dim); }
 .rule-form { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0; }
 .rule-form .input { flex: 1 1 120px; }

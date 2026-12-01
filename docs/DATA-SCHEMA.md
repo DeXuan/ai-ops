@@ -229,13 +229,28 @@ provenance.
 ### Rule
 
 ```json
-{ "id": "rule-...", "keyword": "星巴克", "category": "咖啡", "account": "微信",
-  "type": "expense", "minAmount": null, "maxAmount": null }
+{
+  "id": "rule-...",
+  "enabled": true,
+  "match": "all",
+  "conditions": [
+    { "field": "remark", "op": "contains", "value": "星巴克" },
+    { "field": "amount", "op": "between", "value": [20, 100] },
+    { "field": "type", "op": "is", "value": "expense" }
+  ],
+  "actions": { "category": "咖啡", "account": "微信" },
+  "stop": true
+}
 ```
 
-Rules are evaluated in order; first match wins; empty `type` matches both
-income and expense. `minAmount` / `maxAmount` are optional amount bounds; a rule
-with no keyword but an amount range is valid.
+- `field`: `remark | category | account | amount | type`
+- ops: `contains | equals | notContains` (text), `gte | lte | between` (amount), `is` (type)
+- `match`: `all` (AND) or `any` (OR)
+- `stop`: stop evaluating further rules after this match
+
+Rules run in array order. Legacy rules (`{ keyword, minAmount, maxAmount, type,
+category, account }`) are still accepted and converted on load, so old backups
+keep working.
 
 ### Holding
 
@@ -247,7 +262,8 @@ with no keyword but an amount range is valid.
 Recurring items also expose `confidence`, `nextDue` and `priceChange`.
 `moneyx.recurring.v1` stores per-category month confirmations; the report
 shows “本月已确认” after the user clicks 确认已付.
-Budget status is `none | ok | warn | over` (`warn` at >= 80%).
+Budget status is `none | ok | warn | over` (`warn` at >= 80%; the report calls
+out >= 95% separately and lists over-budget amounts).
 
 ### Import formats
 

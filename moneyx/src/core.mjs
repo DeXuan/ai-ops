@@ -199,17 +199,102 @@ export function normalizeHolding(raw) {
   };
 }
 
+export const RULE_FIELDS = ["remark", "category", "account"];
+export const RULE_OPS = ["contains", "equals", "notContains"];
+export const AMOUNT_OPS = ["gte", "lte", "between"];
+
+function normalizeCondition(raw) {
+  const c = raw || {};
+  const field = String(c.field || "").trim();
+  const op = String(c.op || "").trim();
+  if (field === "amount") {
+    if (op === "between") {
+      const min = round2(toNumber(Array.isArray(c.value) ? c.value[0] : c.min));
+      const max = round2(toNumber(Array.isArray(c.value) ? c.value[1] : c.max));
+      if (!(min > 0) && !(max > 0)) return null;
+      return { field: "amount", op: "between", value: [min, max] };
+    }
+    const n = round2(toNumber(c.value));
+    if (!(n > 0) || !["gte", "lte"].includes(op)) return null;
+    return { field: "amount", op, value: n };
+  }
+  if (field === "type") {
+    const v = String(c.value || "").trim();
+    if (v !== "expense" && v !== "income") return null;
+    return { field: "type", op: "is", value: v };
+  }
+  if (!RULE_FIELDS.includes(field) || !RULE_OPS.includes(op)) return null;
+  const v = String(c.value ?? "").trim().slice(0, 60);
+  if (!v) return null;
+  return { field, op, value: v };
+}
+
 export function normalizeRule(raw) {
   const r = raw || {};
+  let conditions = Array.isArray(r.conditions)
+    ? r.conditions.map(normalizeCondition).filter(Boolean).slice(0, 5)
+    : [];
+
+  // Legacy shape: { keyword, minAmount, maxAmount, type, category, account }
+  if (!conditions.length) {
+    const keyword = String(r.keyword || "").trim().slice(0, 60);
+    if (keyword) conditions.push({ field: "remark", op: "contains", value: keyword });
+    const min = toNumber(r.minAmount);
+    const max = toNumber(r.maxAmount);
+    if (min > 0 && max > 0) conditions.push({ field: "amount", op: "between", value: [round2(min), round2(max)] });
+    else if (min > 0) conditions.push({ field: "amount", op: "gte", value: round2(min) });
+    else if (max > 0) conditions.push({ field: "amount", op: "lte", value: round2(max) });
+    if (r.type === "expense" || r.type === "income") conditions.push({ field: "type", op: "is", value: r.type });
+  }
+
+  const actions = {
+    category: String(r.actions?.category ?? r.category ?? "").trim().slice(0, 40),
+    account: String(r.actions?.account ?? r.account ?? "").trim().slice(0, 40),
+  };
   return {
     id: String(r.id || `rule-${Date.now()}-${Math.random().toString(16).slice(2)}`),
-    keyword: String(r.keyword || "").trim().slice(0, 60),
-    category: String(r.category || "").trim().slice(0, 40),
-    account: String(r.account || "").trim().slice(0, 40),
-    type: r.type === "expense" || r.type === "income" ? r.type : "",
-    minAmount: toNumber(r.minAmount) > 0 ? round2(toNumber(r.minAmount)) : null,
-    maxAmount: toNumber(r.maxAmount) > 0 ? round2(toNumber(r.maxAmount)) : null,
+    enabled: r.enabled !== false,
+    match: r.match === "any" ? "any" : "all",
+    conditions,
+    actions,
+    stop: r.stop !== false,
+    // legacy mirrors, kept so old UI/tests/backups keep working
+    keyword: conditions.find((c) => c.field === "remark" && c.op === "contains")?.value || "",
+    category: actions.category,
+    account: actions.account,
+    type: conditions.find((c) => c.field === "type")?.value || "",
+    minAmount: conditions.find((c) => c.field === "amount")?.value?.[0] ?? (conditions.find((c) => c.field === "amount" && c.op === "gte")?.value || null),
+    maxAmount: conditions.find((c) => c.field === "amount")?.value?.[1] ?? (conditions.find((c) => c.field === "amount" && c.op === "lte")?.value || null),
   };
+}
+
+export function conditionHits(record, condition) {
+  const { field, op, value } = condition || {};
+  if (field === "amount") {
+    const amount = Number(record.amount) || 0;
+    if (op === "between") return amount >= value[0] && amount <= value[1];
+    if (op === "gte") return amount >= value;
+    if (op === "lte") return amount <= value;
+    return false;
+  }
+  if (field === "type") return record.type === value;
+  const hay = String(record[field] || "").toLowerCase();
+  const needle = String(value || "").toLowerCase();
+  if (op === "contains") return hay.includes(needle);
+  if (op === "notContains") return !hay.includes(needle);
+  if (op === "equals") return hay === needle;
+  return false;
+}
+
+export function ruleHits(record, rule) {
+  const conditions = rule?.conditions || [];
+  if (!conditions.length) return false;
+  const test = (c) => conditionHits(record, c);
+  return rule.match === "any" ? conditions.some(test) : conditions.every(test);
+}
+
+export function countRuleHits(records, rule) {
+  return (records || []).filter((r) => ruleHits(r, rule)).length;
 }
 
 export function normalizeRecurring(raw) {
@@ -526,25 +611,20 @@ export function dedupeIncoming(existing, incoming) {
 }
 
 export function applyRules(records, rules) {
-  if (!rules || !rules.length) return records || [];
+  const list = (rules || []).map(normalizeRule).filter((r) => r.enabled && r.conditions.length);
+  if (!list.length) return records || [];
   return (records || []).map((r) => {
-    const hay = `${r.remark || ""} ${r.category || ""} ${r.account || ""}`.toLowerCase();
-    for (const rule of rules) {
-      const keyword = String(rule.keyword || "").trim().toLowerCase();
-      const hasRange = rule.minAmount != null || rule.maxAmount != null;
-      if (!keyword && !hasRange) continue;
-      if (rule.type && rule.type !== r.type) continue;
-      const amount = Number(r.amount) || 0;
-      if (rule.minAmount != null && amount < Number(rule.minAmount)) continue;
-      if (rule.maxAmount != null && amount > Number(rule.maxAmount)) continue;
-      if (!keyword || hay.includes(keyword)) {
-        return {
-          ...r,
-          category: String(rule.category || r.category || "未分类").trim() || "未分类",
-          account: String(rule.account || r.account || "").trim(),
-          ruleKeyword: rule.keyword,
-        };
-      }
+    for (const rule of list) {
+      if (!ruleHits(r, rule)) continue;
+      const next = {
+        ...r,
+        category: rule.actions.category || r.category || "未分类",
+        account: rule.actions.account || r.account || "",
+        ruleId: rule.id,
+        ruleKeyword: rule.keyword || "",
+      };
+      if (rule.stop) return next;
+      Object.assign(r, next);
     }
     return r;
   });

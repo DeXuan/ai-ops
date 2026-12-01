@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — 2026-12-01
+
+- Money X-Ray rules: multi-condition engine (`all`/`any`, text/amount/type
+  operators, ordered stop), hit-count preview, legacy rule migration.
+- Money X-Ray budgets: 95% near-limit callout in addition to 80% warn.
+
 ## 0.2.1 — 2026-12-01
 
 - Cockpit health probe: four states (`up/degraded/down/unknown`), state

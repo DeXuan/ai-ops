@@ -85,7 +85,9 @@ h1 { margin: 0; font: 600 27px/1.2 var(--serif); letter-spacing: .04em; }
 .field textarea:focus { border-color: rgba(87,192,138,.45); }
 .rule-list { display: grid; gap: 6px; margin: 10px 0; }
 .rule-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; background: var(--panel-2); font-size: 12.5px; }
+.rule-conds { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .rule-kw { color: #f0c98a; font-family: var(--mono); }
+.pill.muted { color: var(--dim); }
 .rule-arrow { color: var(--dim); }
 .rule-form { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0; }
 .rule-form .input { flex: 1 1 120px; }
@@ -255,7 +257,7 @@ tr:last-child td { border-bottom: 0; }
 
       <div class="card">
         <h2>自动分类规则</h2>
-        <p class="muted">导入时按关键词自动归类（借鉴 Firefly III 规则引擎）。规则按顺序匹配，第一条命中生效。</p>
+        <p class="muted">导入时自动归类（借鉴 Firefly III 规则引擎）：条件可组合「且/或」，规则按顺序匹配，第一条命中即生效。</p>
         <div id="ruleList" class="rule-list"></div>
         <div class="rule-form">
           <input class="input" id="ruleKeyword" placeholder="关键词，如 星巴克" />
@@ -267,6 +269,10 @@ tr:last-child td { border-bottom: 0; }
             <option value="">全部类型</option>
             <option value="expense">支出</option>
             <option value="income">收入</option>
+          </select>
+          <select class="input" id="ruleMatch" title="多条件组合方式">
+            <option value="all">同时满足（且）</option>
+            <option value="any">满足任一（或）</option>
           </select>
           <button class="btn primary" id="addRule" type="button">添加规则</button>
         </div>
@@ -510,17 +516,98 @@ function normalizeHolding(raw) {
     feeRate: Math.max(0, Math.min(100, toNumber(h.feeRate))),
   };
 }
+const RULE_FIELDS = ["remark", "category", "account"];
+const RULE_OPS = ["contains", "equals", "notContains"];
+const AMOUNT_OPS = ["gte", "lte", "between"];
+
+function normalizeCondition(raw) {
+  const c = raw || {};
+  const field = String(c.field || "").trim();
+  const op = String(c.op || "").trim();
+  if (field === "amount") {
+    if (op === "between") {
+      const min = round2(toNumber(Array.isArray(c.value) ? c.value[0] : c.min));
+      const max = round2(toNumber(Array.isArray(c.value) ? c.value[1] : c.max));
+      if (!(min > 0) && !(max > 0)) return null;
+      return { field: "amount", op: "between", value: [min, max] };
+    }
+    const n = round2(toNumber(c.value));
+    if (!(n > 0) || !["gte", "lte"].includes(op)) return null;
+    return { field: "amount", op, value: n };
+  }
+  if (field === "type") {
+    const v = String(c.value || "").trim();
+    if (v !== "expense" && v !== "income") return null;
+    return { field: "type", op: "is", value: v };
+  }
+  if (!RULE_FIELDS.includes(field) || !RULE_OPS.includes(op)) return null;
+  const v = String(c.value ?? "").trim().slice(0, 60);
+  if (!v) return null;
+  return { field, op, value: v };
+}
 function normalizeRule(raw) {
   const r = raw || {};
+  let conditions = Array.isArray(r.conditions)
+    ? r.conditions.map(normalizeCondition).filter(Boolean).slice(0, 5)
+    : [];
+
+  // Legacy shape: { keyword, minAmount, maxAmount, type, category, account }
+  if (!conditions.length) {
+    const keyword = String(r.keyword || "").trim().slice(0, 60);
+    if (keyword) conditions.push({ field: "remark", op: "contains", value: keyword });
+    const min = toNumber(r.minAmount);
+    const max = toNumber(r.maxAmount);
+    if (min > 0 && max > 0) conditions.push({ field: "amount", op: "between", value: [round2(min), round2(max)] });
+    else if (min > 0) conditions.push({ field: "amount", op: "gte", value: round2(min) });
+    else if (max > 0) conditions.push({ field: "amount", op: "lte", value: round2(max) });
+    if (r.type === "expense" || r.type === "income") conditions.push({ field: "type", op: "is", value: r.type });
+  }
+
+  const actions = {
+    category: String(r.actions?.category ?? r.category ?? "").trim().slice(0, 40),
+    account: String(r.actions?.account ?? r.account ?? "").trim().slice(0, 40),
+  };
   return {
     id: String(r.id || `rule-${Date.now()}-${Math.random().toString(16).slice(2)}`),
-    keyword: String(r.keyword || "").trim().slice(0, 60),
-    category: String(r.category || "").trim().slice(0, 40),
-    account: String(r.account || "").trim().slice(0, 40),
-    type: r.type === "expense" || r.type === "income" ? r.type : "",
-    minAmount: toNumber(r.minAmount) > 0 ? round2(toNumber(r.minAmount)) : null,
-    maxAmount: toNumber(r.maxAmount) > 0 ? round2(toNumber(r.maxAmount)) : null,
+    enabled: r.enabled !== false,
+    match: r.match === "any" ? "any" : "all",
+    conditions,
+    actions,
+    stop: r.stop !== false,
+    // legacy mirrors, kept so old UI/tests/backups keep working
+    keyword: conditions.find((c) => c.field === "remark" && c.op === "contains")?.value || "",
+    category: actions.category,
+    account: actions.account,
+    type: conditions.find((c) => c.field === "type")?.value || "",
+    minAmount: conditions.find((c) => c.field === "amount")?.value?.[0] ?? (conditions.find((c) => c.field === "amount" && c.op === "gte")?.value || null),
+    maxAmount: conditions.find((c) => c.field === "amount")?.value?.[1] ?? (conditions.find((c) => c.field === "amount" && c.op === "lte")?.value || null),
   };
+}
+function conditionHits(record, condition) {
+  const { field, op, value } = condition || {};
+  if (field === "amount") {
+    const amount = Number(record.amount) || 0;
+    if (op === "between") return amount >= value[0] && amount <= value[1];
+    if (op === "gte") return amount >= value;
+    if (op === "lte") return amount <= value;
+    return false;
+  }
+  if (field === "type") return record.type === value;
+  const hay = String(record[field] || "").toLowerCase();
+  const needle = String(value || "").toLowerCase();
+  if (op === "contains") return hay.includes(needle);
+  if (op === "notContains") return !hay.includes(needle);
+  if (op === "equals") return hay === needle;
+  return false;
+}
+function ruleHits(record, rule) {
+  const conditions = rule?.conditions || [];
+  if (!conditions.length) return false;
+  const test = (c) => conditionHits(record, c);
+  return rule.match === "any" ? conditions.some(test) : conditions.every(test);
+}
+function countRuleHits(records, rule) {
+  return (records || []).filter((r) => ruleHits(r, rule)).length;
 }
 function normalizeRecurring(raw) {
   const out = {};
@@ -816,25 +903,20 @@ function dedupeIncoming(existing, incoming) {
   return { kept, duplicates };
 }
 function applyRules(records, rules) {
-  if (!rules || !rules.length) return records || [];
+  const list = (rules || []).map(normalizeRule).filter((r) => r.enabled && r.conditions.length);
+  if (!list.length) return records || [];
   return (records || []).map((r) => {
-    const hay = `${r.remark || ""} ${r.category || ""} ${r.account || ""}`.toLowerCase();
-    for (const rule of rules) {
-      const keyword = String(rule.keyword || "").trim().toLowerCase();
-      const hasRange = rule.minAmount != null || rule.maxAmount != null;
-      if (!keyword && !hasRange) continue;
-      if (rule.type && rule.type !== r.type) continue;
-      const amount = Number(r.amount) || 0;
-      if (rule.minAmount != null && amount < Number(rule.minAmount)) continue;
-      if (rule.maxAmount != null && amount > Number(rule.maxAmount)) continue;
-      if (!keyword || hay.includes(keyword)) {
-        return {
-          ...r,
-          category: String(rule.category || r.category || "未分类").trim() || "未分类",
-          account: String(rule.account || r.account || "").trim(),
-          ruleKeyword: rule.keyword,
-        };
-      }
+    for (const rule of list) {
+      if (!ruleHits(r, rule)) continue;
+      const next = {
+        ...r,
+        category: rule.actions.category || r.category || "未分类",
+        account: rule.actions.account || r.account || "",
+        ruleId: rule.id,
+        ruleKeyword: rule.keyword || "",
+      };
+      if (rule.stop) return next;
+      Object.assign(r, next);
     }
     return r;
   });
@@ -1242,21 +1324,40 @@ function renderAll() {
   renderFund();
 }
 
+function conditionLabel(c) {
+  if (!c) return "";
+  const names = { remark: "备注", category: "类别", account: "账户", amount: "金额", type: "类型" };
+  const ops = { contains: "包含", equals: "等于", notContains: "不含", gte: "≥", lte: "≤", is: "是" };
+  const name = names[c.field] || c.field;
+  if (c.field === "amount") {
+    return c.op === "between"
+      ? `${name} ${fmt(c.value[0])}–${fmt(c.value[1])}`
+      : `${name} ${ops[c.op] || c.op} ${fmt(c.value)}`;
+  }
+  if (c.field === "type") return `${name} 是${c.value === "expense" ? "支出" : "收入"}`;
+  return `${name} ${ops[c.op] || c.op} “${c.value}”`;
+}
+
 function renderRules() {
   const host = $("#ruleList");
   if (!host) return;
-  host.innerHTML = state.rules.length
-    ? state.rules
-        .map(
-          (r, i) =>
-            `<div class="rule-row"><span class="rule-kw">${esc(r.keyword)}</span><span class="rule-arrow">→</span><span>${esc(
-              r.category
-            )}</span>${r.account ? `<span class="muted small">· ${esc(r.account)}</span>` : ""}${
-              r.type ? `<span class="pill">${r.type === "expense" ? "支出" : "收入"}</span>` : ""
-            }<button class="icon" data-del-rule="${i}" type="button" aria-label="删除规则">✕</button></div>`
-        )
+  const rules = state.rules.map(normalizeRule).filter((r) => r.conditions.length);
+  host.innerHTML = rules.length
+    ? rules
+        .map((r, i) => {
+          const hits = countRuleHits(state.records, r);
+          const joiner = r.match === "any" ? " 或 " : " 且 ";
+          return `<div class="rule-row">
+            <span class="rule-conds">${r.conditions.map((c) => `<span class="rule-kw">${esc(conditionLabel(c))}</span>`).join(`<span class="rule-arrow">${joiner}</span>`)}</span>
+            <span class="rule-arrow">→</span>
+            <span>${esc(r.actions.category || "（不改类别）")}</span>
+            ${r.actions.account ? `<span class="muted small">· ${esc(r.actions.account)}</span>` : ""}
+            <span class="pill ${hits ? "" : "muted"}">命中 ${hits}</span>
+            <button class="icon" data-del-rule="${i}" type="button" aria-label="删除规则">✕</button>
+          </div>`;
+        })
         .join("")
-    : '<p class="muted small">还没有规则。导入时按关键词自动归类。</p>';
+    : '<p class="muted small">还没有规则。导入时按条件自动归类。</p>';
 }
 
 function renderMonthOptions() {
@@ -1307,13 +1408,16 @@ function renderReport() {
   const bp = budgetProgress(state.records, month, state.budgets);
   const budgeted = bp.filter((x) => x.budget > 0);
   const overItems = budgeted.filter((x) => x.status === "over");
-  const warnItems = budgeted.filter((x) => x.status === "warn");
+  const warnItems = budgeted.filter((x) => x.status === "warn" && x.pct >= 95);
+  const nearItems = budgeted.filter((x) => x.status === "warn" && x.pct < 95);
   const budgetNote = overItems.length
     ? `<span class="neg">超支：${overItems
         .map((x) => `${esc(x.category)} ${fmt(Math.abs(x.remaining))}`)
         .join("、")}</span>${warnItems.length ? `；接近上限：${warnItems.map((x) => esc(x.category)).join("、")}` : ""}`
     : warnItems.length
-      ? `接近上限：${warnItems.map((x) => esc(x.category)).join("、")}`
+      ? `接近上限：${warnItems.map((x) => `${esc(x.category)} ${x.pct}%`).join("、")}${
+          nearItems.length ? `；已用八成以上：${nearItems.map((x) => esc(x.category)).join("、")}` : ""
+        }`
       : "所有已设预算的类别都在范围内。";
   const budgetCats = [
     ...new Set([...s.byCategory.slice(0, 8).map((x) => x.category), ...Object.keys(budgets)]),
@@ -1636,28 +1740,42 @@ function manualHoldingForm() {
 function addRule() {
   const keyword = $("#ruleKeyword").value.trim();
   const category = $("#ruleCategory").value.trim();
-  if (!keyword || !category) {
-    toast("关键词和归到类别都要填");
+  const min = toNumber($("#ruleMin").value);
+  const max = toNumber($("#ruleMax").value);
+  const type = $("#ruleType").value;
+  const match = $("#ruleMatch")?.value === "any" ? "any" : "all";
+
+  if (!category) {
+    toast("至少要填「归到类别」");
     return;
   }
-  state.rules.push({
+  const conditions = [];
+  if (keyword) conditions.push({ field: "remark", op: "contains", value: keyword });
+  if (min > 0 && max > 0) conditions.push({ field: "amount", op: "between", value: [round2(min), round2(max)] });
+  else if (min > 0) conditions.push({ field: "amount", op: "gte", value: round2(min) });
+  else if (max > 0) conditions.push({ field: "amount", op: "lte", value: round2(max) });
+  if (type) conditions.push({ field: "type", op: "is", value: type });
+  if (!conditions.length) {
+    toast("至少填一个条件：关键词、金额区间或收支类型");
+    return;
+  }
+
+  const rule = normalizeRule({
     id: `rule-${Date.now()}`,
-    keyword,
-    category,
-    account: $("#ruleAccount").value.trim(),
-    minAmount: toNumber($("#ruleMin").value) || null,
-    maxAmount: toNumber($("#ruleMax").value) || null,
-    type: $("#ruleType").value,
+    conditions,
+    match,
+    actions: { category, account: $("#ruleAccount").value.trim() },
+    stop: true,
   });
+  const hits = countRuleHits(state.records, rule);
+  state.rules.push(rule);
   save(LS_RULES, state.rules);
   renderRules();
-  $("#ruleKeyword").value = "";
-  $("#ruleCategory").value = "";
-  $("#ruleAccount").value = "";
-  $("#ruleMin").value = "";
-  $("#ruleMax").value = "";
-  $("#ruleType").value = "";
-  toast("规则已添加");
+  ["#ruleKeyword", "#ruleCategory", "#ruleAccount", "#ruleMin", "#ruleMax", "#ruleType"].forEach((sel) => {
+    const el = $(sel);
+    if (el) el.value = "";
+  });
+  toast(`规则已添加${hits ? `，可命中 ${hits} 笔` : ""}`);
 }
 
 function applyRulesToExisting() {

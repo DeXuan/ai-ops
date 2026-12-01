@@ -120,21 +120,40 @@ function renderAll() {
   renderFund();
 }
 
+function conditionLabel(c) {
+  if (!c) return "";
+  const names = { remark: "备注", category: "类别", account: "账户", amount: "金额", type: "类型" };
+  const ops = { contains: "包含", equals: "等于", notContains: "不含", gte: "≥", lte: "≤", is: "是" };
+  const name = names[c.field] || c.field;
+  if (c.field === "amount") {
+    return c.op === "between"
+      ? `${name} ${fmt(c.value[0])}–${fmt(c.value[1])}`
+      : `${name} ${ops[c.op] || c.op} ${fmt(c.value)}`;
+  }
+  if (c.field === "type") return `${name} 是${c.value === "expense" ? "支出" : "收入"}`;
+  return `${name} ${ops[c.op] || c.op} “${c.value}”`;
+}
+
 function renderRules() {
   const host = $("#ruleList");
   if (!host) return;
-  host.innerHTML = state.rules.length
-    ? state.rules
-        .map(
-          (r, i) =>
-            `<div class="rule-row"><span class="rule-kw">${esc(r.keyword)}</span><span class="rule-arrow">→</span><span>${esc(
-              r.category
-            )}</span>${r.account ? `<span class="muted small">· ${esc(r.account)}</span>` : ""}${
-              r.type ? `<span class="pill">${r.type === "expense" ? "支出" : "收入"}</span>` : ""
-            }<button class="icon" data-del-rule="${i}" type="button" aria-label="删除规则">✕</button></div>`
-        )
+  const rules = state.rules.map(normalizeRule).filter((r) => r.conditions.length);
+  host.innerHTML = rules.length
+    ? rules
+        .map((r, i) => {
+          const hits = countRuleHits(state.records, r);
+          const joiner = r.match === "any" ? " 或 " : " 且 ";
+          return `<div class="rule-row">
+            <span class="rule-conds">${r.conditions.map((c) => `<span class="rule-kw">${esc(conditionLabel(c))}</span>`).join(`<span class="rule-arrow">${joiner}</span>`)}</span>
+            <span class="rule-arrow">→</span>
+            <span>${esc(r.actions.category || "（不改类别）")}</span>
+            ${r.actions.account ? `<span class="muted small">· ${esc(r.actions.account)}</span>` : ""}
+            <span class="pill ${hits ? "" : "muted"}">命中 ${hits}</span>
+            <button class="icon" data-del-rule="${i}" type="button" aria-label="删除规则">✕</button>
+          </div>`;
+        })
         .join("")
-    : '<p class="muted small">还没有规则。导入时按关键词自动归类。</p>';
+    : '<p class="muted small">还没有规则。导入时按条件自动归类。</p>';
 }
 
 function renderMonthOptions() {
@@ -185,13 +204,16 @@ function renderReport() {
   const bp = budgetProgress(state.records, month, state.budgets);
   const budgeted = bp.filter((x) => x.budget > 0);
   const overItems = budgeted.filter((x) => x.status === "over");
-  const warnItems = budgeted.filter((x) => x.status === "warn");
+  const warnItems = budgeted.filter((x) => x.status === "warn" && x.pct >= 95);
+  const nearItems = budgeted.filter((x) => x.status === "warn" && x.pct < 95);
   const budgetNote = overItems.length
     ? `<span class="neg">超支：${overItems
         .map((x) => `${esc(x.category)} ${fmt(Math.abs(x.remaining))}`)
         .join("、")}</span>${warnItems.length ? `；接近上限：${warnItems.map((x) => esc(x.category)).join("、")}` : ""}`
     : warnItems.length
-      ? `接近上限：${warnItems.map((x) => esc(x.category)).join("、")}`
+      ? `接近上限：${warnItems.map((x) => `${esc(x.category)} ${x.pct}%`).join("、")}${
+          nearItems.length ? `；已用八成以上：${nearItems.map((x) => esc(x.category)).join("、")}` : ""
+        }`
       : "所有已设预算的类别都在范围内。";
   const budgetCats = [
     ...new Set([...s.byCategory.slice(0, 8).map((x) => x.category), ...Object.keys(budgets)]),
@@ -514,28 +536,42 @@ function manualHoldingForm() {
 function addRule() {
   const keyword = $("#ruleKeyword").value.trim();
   const category = $("#ruleCategory").value.trim();
-  if (!keyword || !category) {
-    toast("关键词和归到类别都要填");
+  const min = toNumber($("#ruleMin").value);
+  const max = toNumber($("#ruleMax").value);
+  const type = $("#ruleType").value;
+  const match = $("#ruleMatch")?.value === "any" ? "any" : "all";
+
+  if (!category) {
+    toast("至少要填「归到类别」");
     return;
   }
-  state.rules.push({
+  const conditions = [];
+  if (keyword) conditions.push({ field: "remark", op: "contains", value: keyword });
+  if (min > 0 && max > 0) conditions.push({ field: "amount", op: "between", value: [round2(min), round2(max)] });
+  else if (min > 0) conditions.push({ field: "amount", op: "gte", value: round2(min) });
+  else if (max > 0) conditions.push({ field: "amount", op: "lte", value: round2(max) });
+  if (type) conditions.push({ field: "type", op: "is", value: type });
+  if (!conditions.length) {
+    toast("至少填一个条件：关键词、金额区间或收支类型");
+    return;
+  }
+
+  const rule = normalizeRule({
     id: `rule-${Date.now()}`,
-    keyword,
-    category,
-    account: $("#ruleAccount").value.trim(),
-    minAmount: toNumber($("#ruleMin").value) || null,
-    maxAmount: toNumber($("#ruleMax").value) || null,
-    type: $("#ruleType").value,
+    conditions,
+    match,
+    actions: { category, account: $("#ruleAccount").value.trim() },
+    stop: true,
   });
+  const hits = countRuleHits(state.records, rule);
+  state.rules.push(rule);
   save(LS_RULES, state.rules);
   renderRules();
-  $("#ruleKeyword").value = "";
-  $("#ruleCategory").value = "";
-  $("#ruleAccount").value = "";
-  $("#ruleMin").value = "";
-  $("#ruleMax").value = "";
-  $("#ruleType").value = "";
-  toast("规则已添加");
+  ["#ruleKeyword", "#ruleCategory", "#ruleAccount", "#ruleMin", "#ruleMax", "#ruleType"].forEach((sel) => {
+    const el = $(sel);
+    if (el) el.value = "";
+  });
+  toast(`规则已添加${hits ? `，可命中 ${hits} 笔` : ""}`);
 }
 
 function applyRulesToExisting() {
