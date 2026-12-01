@@ -395,7 +395,7 @@ function openDetail(id) {
   state.trigger = document.activeElement;
   const act = actionMeta(app.action);
   const rate = errorRate(app);
-  const trend = app.trend_14d || [];
+  const trend = app.trend_30d || app.trend_14d || [];
   const max = Math.max(1, ...trend);
   const dates = state.data?.trend_dates || [];
   const bars = trend
@@ -441,7 +441,7 @@ function openDetail(id) {
     <div class="detail-block"><h3>来源结构</h3><p>站内 ${refs.internal || 0} · 站外 ${refs.external || 0} · 直接 ${
       refs.direct || 0
     }${app.top_external?.length ? ` · 主要站外：${app.top_external.map(esc).join("、")}` : ""}</p></div>
-    <div class="detail-block"><h3>14 天趋势</h3><div class="spark-mini">${bars || '<span class="muted">无数据</span>'}</div>
+    <div class="detail-block"><h3>30 天趋势</h3><div class="spark-mini">${bars || '<span class="muted">无数据</span>'}</div>
       <p class="muted small" style="margin-top:6px">${esc(dates[0] || "")} → ${esc(
         dates[dates.length - 1] || ""
       )}</p></div>

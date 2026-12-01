@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 — 2026-12-01
+
+- Cockpit: per-app 30-day trend series in addition to 14-day compatibility.
+
 ## 0.4.0 — 2026-12-01
 
 - Radar: starred-tag interest profile now boosts ranking (not just filters).

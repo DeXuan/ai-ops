@@ -67,7 +67,8 @@ class CollectTest(unittest.TestCase):
         self.assertEqual(self.data["lines_in_window"], 13)
         self.assertEqual(self.by_id["agora"]["requests_7d"], 6)
         self.assertEqual(len(self.by_id["agora"]["trend_14d"]), 14)
-        self.assertEqual(sum(self.by_id["agora"]["trend_14d"]), 6)
+        self.assertEqual(len(self.by_id["agora"]["trend_30d"]), 30)
+        self.assertEqual(sum(self.by_id["agora"]["trend_30d"]), 6)
 
 
 if __name__ == "__main__":

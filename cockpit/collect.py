@@ -90,7 +90,7 @@ def collect(
     cutoff7 = now - dt.timedelta(days=7)
     cutoff14 = now - dt.timedelta(days=14)
     day_keys = [(now.date() - dt.timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
-    trend_dates = [(now.date() - dt.timedelta(days=i)).isoformat() for i in range(13, -1, -1)]
+    trend_dates = [(now.date() - dt.timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
 
     home_inbound = Counter()
     catalog_inbound = Counter()
@@ -213,7 +213,7 @@ def collect(
                     elif ts >= cutoff14:
                         req_prev7[app] += 1
                         ips_prev7[app].add(ip)
-                    if ts >= cutoff14:
+                    if ts >= cutoff:
                         day_app[app][ts.date().isoformat()] += 1
 
                     ref = m.group("ref")
@@ -261,7 +261,8 @@ def collect(
                 "unique_30d": len(ips[aid]),
                 "unique_7d": len(ips7[aid]),
                 "unique_prev7": len(ips_prev7[aid]),
-                "trend_14d": [day_app[aid].get(d, 0) for d in trend_dates],
+                "trend_30d": [day_app[aid].get(d, 0) for d in trend_dates],
+                "trend_14d": [day_app[aid].get(d, 0) for d in trend_dates[-14:]],
                 "errors_30d": err[aid],
                 "errors_7d": err7[aid],
                 "bytes_30d": nbytes[aid],
