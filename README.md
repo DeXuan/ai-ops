@@ -136,7 +136,7 @@ bash scripts/check.sh
 
 包含：
 
-- Python：共享 LLM 4 项、雷达 8 项、驾驶舱采集 5 项、健康探测 2 项
+- Python：共享 LLM 4 项、AI 守卫 4 项、雷达 8 项、驾驶舱采集 5 项、健康探测 2 项
 - Node：雷达 8 项、钱 X 光 28 项、驾驶舱 10 项纯函数单测
 - 构建：三个单文件应用
 - 浏览器（需 Playwright）：`node tests/browser-smoke.mjs`
