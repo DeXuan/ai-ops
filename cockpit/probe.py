@@ -65,6 +65,16 @@ def probe_url(
     }
 
 
+def classify(status: int, response_ms: float, max_ms: float) -> str:
+    if status == 0 or status >= 500:
+        return "down"
+    if status in (401, 403):
+        return "degraded"
+    if 200 <= status < 400:
+        return "up" if response_ms <= max_ms else "degraded"
+    return "down"
+
+
 def run(
     apps: list[dict],
     base: str,
@@ -73,6 +83,7 @@ def run(
     workers: int = 8,
     insecure: bool = False,
     host: str | None = None,
+    max_ms: float = 3000,
     previous: dict | None = None,
 ) -> dict:
     base = base.rstrip("/")
@@ -82,23 +93,60 @@ def run(
         aid = app["id"]
         row = probe_url(f"{base}/{aid}/", timeout=timeout, insecure=insecure, host=host)
         old = prev_apps.get(aid, {})
-        row["consecutive_failures"] = 0 if row["ok"] else int(old.get("consecutive_failures", 0)) + 1
-        row["last_ok_at"] = row["checked_at"] if row["ok"] else old.get("last_ok_at", "")
+        state = classify(row["status_code"], row["response_ms"], max_ms)
+        old_state = old.get("state") or ("up" if old.get("ok") else "down" if old else "unknown")
+        row["state"] = state
+        row["ok"] = state == "up"
+        row["state_since"] = old.get("state_since") if old_state == state else row["checked_at"]
+        row["consecutive_failures"] = (
+            int(old.get("consecutive_failures", 0)) + 1 if state == "down" else 0
+        )
+        row["last_ok_at"] = row["checked_at"] if state != "down" else old.get("last_ok_at", "")
+        history = list(old.get("history") or [])
+        history.append(
+            {
+                "date": row["checked_at"],
+                "state": state,
+                "status_code": row["status_code"],
+                "response_ms": row["response_ms"],
+            }
+        )
+        row["history"] = history[-12:]
+        alerts = list(old.get("alerts") or [])
+        if old_state != state and state in ("down", "degraded"):
+            alerts.append(
+                {
+                    "at": row["checked_at"],
+                    "from": old_state,
+                    "to": state,
+                    "message": f"{aid}: {old_state} → {state}",
+                }
+            )
+        elif old_state in ("down", "degraded") and state == "up":
+            alerts.append(
+                {
+                    "at": row["checked_at"],
+                    "from": old_state,
+                    "to": "up",
+                    "message": f"{aid}: 恢复正常",
+                }
+            )
+        row["alerts"] = alerts[-20:]
         return aid, row
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         rows = dict(pool.map(one, apps))
-    ok_count = sum(1 for row in rows.values() if row["ok"])
+    totals = {"apps": len(rows), "up": 0, "degraded": 0, "down": 0, "unknown": 0}
+    for row in rows.values():
+        totals[row["state"]] = totals.get(row["state"], 0) + 1
+    totals["ok"] = totals["up"]
+    totals["failed"] = totals["down"]
+    totals["consecutive_failures"] = sum(row["consecutive_failures"] for row in rows.values())
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "base": base,
-        "totals": {
-            "apps": len(rows),
-            "ok": ok_count,
-            "failed": len(rows) - ok_count,
-            "consecutive_failures": sum(row["consecutive_failures"] for row in rows.values()),
-        },
+        "totals": totals,
         "apps": rows,
     }
 
@@ -110,6 +158,7 @@ def main() -> int:
     ap.add_argument("--out", default="cockpit-data")
     ap.add_argument("--timeout", type=float, default=5)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--max-ms", type=float, default=3000, help="response slower than this is degraded")
     ap.add_argument("--insecure", action="store_true", help="skip TLS verification for loopback/self-signed")
     ap.add_argument("--host", default="", help="Host header for nginx virtual hosts")
     args = ap.parse_args()
@@ -135,6 +184,7 @@ def main() -> int:
         workers=args.workers,
         insecure=args.insecure,
         host=args.host or None,
+        max_ms=args.max_ms,
         previous=previous,
     )
     (out / "probe.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-12-01
+
+- Cockpit health probe: four states (`up/degraded/down/unknown`), state
+  history, state-change alerts, configurable slow threshold.
+
 ## 0.2.0 — 2026-12-01
 
 - **Radar**: RSS feed (`feed.xml`), main-flow integration test, atomic-safe

@@ -91,7 +91,11 @@ function renderKpis() {
     <div class="kpi"><div class="label">独立 IP</div><div class="value">${fmtNum(s.unique)}</div><div class="hint">按 30 天去重</div></div>
     <div class="kpi good"><div class="label">有访问的应用</div><div class="value">${withTraffic}</div><div class="hint">活跃 ${s.active} · 低访问 ${s.low} · 零访问 ${s.zero}</div></div>
     <div class="kpi ${s.zero > 0 ? "bad" : "good"}"><div class="label">零访问</div><div class="value">${s.zero}</div><div class="hint">零入链 ${s.orphan} · 只在目录 ${s.catalogOnly} · 首页有入口 ${s.hidden}${
-      state.probe ? ` · 健康异常 ${state.probe.totals.failed}` : ""
+      state.probe
+        ? ` · 健康异常 ${state.probe.totals.down ?? state.probe.totals.failed} · 降级 ${
+            state.probe.totals.degraded || 0
+          }`
+        : ""
     }</div></div>
   `;
 }
@@ -125,9 +129,15 @@ function appHref(id) {
 function healthDot(id) {
   const h = state.probe?.apps?.[id];
   if (!h) return "";
-  return `<span class="health ${h.ok ? "ok" : "bad"}" title="${esc(
-    h.ok ? `OK · ${h.response_ms}ms` : `${h.error || "失败"} · 连续 ${h.consecutive_failures} 次`
-  )}">●</span>`;
+  const st = h.state || (h.ok ? "up" : "down");
+  const cls = st === "up" ? "ok" : st === "degraded" ? "warn" : st === "unknown" ? "unknown" : "bad";
+  const text =
+    st === "up"
+      ? `正常 · ${h.response_ms}ms`
+      : st === "degraded"
+        ? `降级 · ${h.response_ms}ms`
+        : `异常 · ${h.error || "失败"} · 连续 ${h.consecutive_failures} 次`;
+  return `<span class="health ${cls}" title="${esc(text)}">●</span>`;
 }
 
 function renderTable() {
@@ -416,13 +426,16 @@ function openDetail(id) {
     </div>
     ${
       state.probe?.apps?.[app.id]
-        ? `<div class="detail-block"><h3>健康探测</h3><p>${
-            state.probe.apps[app.id].ok
-              ? `正常 · HTTP ${state.probe.apps[app.id].status_code} · ${state.probe.apps[app.id].response_ms}ms`
-              : `异常 · ${esc(state.probe.apps[app.id].error || "失败")} · 连续 ${
-                  state.probe.apps[app.id].consecutive_failures
-                } 次`
-          }${state.probe.apps[app.id].last_ok_at ? ` · 上次正常 ${esc(state.probe.apps[app.id].last_ok_at)}` : ""}</p></div>`
+        ? (() => {
+            const h = state.probe.apps[app.id];
+            const st = h.state || (h.ok ? "up" : "down");
+            const label = st === "up" ? "正常" : st === "degraded" ? "降级" : st === "unknown" ? "未探测" : "异常";
+            return `<div class="detail-block"><h3>健康探测</h3><p>${label} · HTTP ${
+              h.status_code
+            } · ${h.response_ms}ms · 连续失败 ${h.consecutive_failures} 次${
+              h.last_ok_at ? ` · 上次正常 ${esc(h.last_ok_at)}` : ""
+            }${h.alerts?.length ? ` · 最近告警：${esc(h.alerts[h.alerts.length - 1].message)}` : ""}</p></div>`;
+          })()
         : ""
     }
     <div class="detail-block"><h3>来源结构</h3><p>站内 ${refs.internal || 0} · 站外 ${refs.external || 0} · 直接 ${

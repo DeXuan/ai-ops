@@ -82,6 +82,8 @@ tr.zero td { color: var(--dim); }
 tr:hover td { background: rgba(255,255,255,.02); }
 .health { font-size: 9px; margin-right: 4px; vertical-align: 1px; }
 .health.ok { color: var(--green); }
+.health.warn { color: var(--amber); }
+.health.unknown { color: var(--dim); }
 .health.bad { color: var(--red); }
 .app-link { display: inline-block; padding: 2px 0; color: #a9c4ff; text-decoration: none; font-weight: 500; }
 .app-link:hover { text-decoration: underline; }

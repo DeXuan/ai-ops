@@ -49,10 +49,31 @@ class ProbeTest(unittest.TestCase):
         self.assertEqual(data["totals"]["ok"], 1)
         self.assertEqual(data["totals"]["failed"], 2)
         self.assertTrue(data["apps"]["ok"]["ok"])
+        self.assertEqual(data["apps"]["ok"]["state"], "up")
         self.assertEqual(data["apps"]["missing"]["status_code"], 404)
+        self.assertEqual(data["apps"]["missing"]["state"], "down")
         self.assertEqual(data["apps"]["missing"]["consecutive_failures"], 3)
         self.assertEqual(data["apps"]["error"]["status_code"], 500)
+        self.assertEqual(data["apps"]["error"]["state"], "down")
         self.assertEqual(data["apps"]["error"]["consecutive_failures"], 1)
+        self.assertEqual(len(data["apps"]["ok"]["history"]), 1)
+
+    def test_degraded_and_state_change_alert(self):
+        apps = [{"id": "ok"}]
+        data = run(
+            apps,
+            f"http://127.0.0.1:{self.port}",
+            timeout=2,
+            max_ms=0,
+            previous={
+                "apps": {"ok": {"state": "up", "state_since": "2026-11-01", "alerts": []}}
+            },
+        )
+        self.assertEqual(data["apps"]["ok"]["state"], "degraded")
+        self.assertEqual(data["totals"]["degraded"], 1)
+        self.assertEqual(len(data["apps"]["ok"]["alerts"]), 1)
+        self.assertEqual(data["apps"]["ok"]["alerts"][0]["from"], "up")
+        self.assertEqual(data["apps"]["ok"]["alerts"][0]["to"], "degraded")
 
 
 if __name__ == "__main__":

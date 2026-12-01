@@ -146,28 +146,35 @@ RSS 2.0 feed of the three latest ideas. Each `<item>` has `title`, `link`,
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_at": "...",
   "base": "https://example.com/web",
-  "totals": { "apps": 40, "ok": 38, "failed": 2, "consecutive_failures": 3 },
+  "totals": { "apps": 40, "up": 37, "degraded": 1, "down": 2, "unknown": 0,
+              "ok": 37, "failed": 2, "consecutive_failures": 3 },
   "apps": {
     "demo-app": {
       "url": "https://example.com/web/demo-app/",
       "checked_at": "...",
       "status_code": 200,
       "ok": true,
+      "state": "up",
+      "state_since": "...",
       "response_ms": 42.5,
       "cert_days_left": null,
       "consecutive_failures": 0,
       "last_ok_at": "...",
-      "error": ""
+      "error": "",
+      "history": [{ "date": "...", "state": "up", "status_code": 200, "response_ms": 42.5 }],
+      "alerts": []
     }
   }
 }
 ```
 
-The UI merges this file with `latest.json` by app id. A probe failure never
-changes traffic data.
+States: `up` (2xx/3xx and fast), `degraded` (2xx/3xx but slow, or 401/403),
+`down` (network error, 5xx or other 4xx), `unknown` (never probed). The UI
+merges this file with `latest.json` by app id. A probe failure never changes
+traffic data.
 
 `action`:
 
