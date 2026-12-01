@@ -3,6 +3,7 @@ const AI_URL = window.AI_ENDPOINT || "/ai/v1/chat/completions";
 
 const state = {
   data: null,
+  probe: null,
   status: "all",
   query: "",
   sortKey: "requests_30d",
@@ -37,15 +38,13 @@ function toast(message) {
 
 async function load() {
   try {
-    const resp = await fetch(`./data/latest.json?t=${Date.now()}`, { cache: "no-store" });
-    if (!resp.ok) {
-      throw new Error(
-        resp.status === 404 || resp.status === 501
-          ? "当前站点未配置 AI 接口（/ai/v1/）；可在页面加载前设置 window.AI_ENDPOINT"
-          : `HTTP ${resp.status}`
-      );
-    }
+    const [resp, probeResp] = await Promise.all([
+      fetch(`./data/latest.json?t=${Date.now()}`, { cache: "no-store" }),
+      fetch(`./data/probe.json?t=${Date.now()}`, { cache: "no-store" }).catch(() => null),
+    ]);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     state.data = await resp.json();
+    state.probe = probeResp && probeResp.ok ? await probeResp.json() : null;
   } catch (err) {
     state.data = null;
     renderEmpty(err.message);
@@ -91,7 +90,9 @@ function renderKpis() {
     <div class="kpi"><div class="label">30 天请求</div><div class="value">${fmtNum(s.requests)}</div><div class="hint">近 7 天 ${fmtNum(s.requests7)}</div></div>
     <div class="kpi"><div class="label">独立 IP</div><div class="value">${fmtNum(s.unique)}</div><div class="hint">按 30 天去重</div></div>
     <div class="kpi good"><div class="label">有访问的应用</div><div class="value">${withTraffic}</div><div class="hint">活跃 ${s.active} · 低访问 ${s.low} · 零访问 ${s.zero}</div></div>
-    <div class="kpi ${s.zero > 0 ? "bad" : "good"}"><div class="label">零访问</div><div class="value">${s.zero}</div><div class="hint">零入链 ${s.orphan} · 只在目录 ${s.catalogOnly} · 首页有入口 ${s.hidden}</div></div>
+    <div class="kpi ${s.zero > 0 ? "bad" : "good"}"><div class="label">零访问</div><div class="value">${s.zero}</div><div class="hint">零入链 ${s.orphan} · 只在目录 ${s.catalogOnly} · 首页有入口 ${s.hidden}${
+      state.probe ? ` · 健康异常 ${state.probe.totals.failed}` : ""
+    }</div></div>
   `;
 }
 
@@ -119,6 +120,14 @@ function renderTabs() {
 
 function appHref(id) {
   return `/web/${encodeURIComponent(id)}/`;
+}
+
+function healthDot(id) {
+  const h = state.probe?.apps?.[id];
+  if (!h) return "";
+  return `<span class="health ${h.ok ? "ok" : "bad"}" title="${esc(
+    h.ok ? `OK · ${h.response_ms}ms` : `${h.error || "失败"} · 连续 ${h.consecutive_failures} 次`
+  )}">●</span>`;
 }
 
 function renderTable() {
@@ -171,7 +180,7 @@ function renderTable() {
           ? "—"
           : `${a.delta_7d >= 0 ? "+" : ""}${a.delta_7d}%`;
       return `<tr class="${a.status === "zero" ? "zero" : ""}">
-        <td><a class="app-link" href="${esc(appHref(a.id))}" target="_blank" rel="noopener">${esc(
+        <td>${healthDot(a.id)}<a class="app-link" href="${esc(appHref(a.id))}" target="_blank" rel="noopener">${esc(
           a.title
         )}</a><div class="app-id">${esc(a.id)}</div></td>
         <td class="cat">${esc(a.category || "—")}</td>
@@ -288,7 +297,7 @@ function renderAi() {
 function renderEmpty(message) {
   const empty = $("#empty");
   empty.hidden = false;
-  empty.innerHTML = `<h3>还没有驾驶舱数据</h3><p>在服务器运行采集器：<br><code>python3 cockpit/collect.py --out /var/www/aihot-v2/cockpit/data</code></p><p style="font-size:12px;color:#6a7787">${esc(
+  empty.innerHTML = `<h3>还没有驾驶舱数据</h3><p>在服务器运行采集器：<br><code>python3 cockpit/collect.py --out cockpit/data</code></p><p style="font-size:12px;color:#6a7787">${esc(
     message
   )}</p>`;
 }
@@ -405,6 +414,17 @@ function openDetail(id) {
         lastSeenText(app.last_seen)
       )}</b></div>
     </div>
+    ${
+      state.probe?.apps?.[app.id]
+        ? `<div class="detail-block"><h3>健康探测</h3><p>${
+            state.probe.apps[app.id].ok
+              ? `正常 · HTTP ${state.probe.apps[app.id].status_code} · ${state.probe.apps[app.id].response_ms}ms`
+              : `异常 · ${esc(state.probe.apps[app.id].error || "失败")} · 连续 ${
+                  state.probe.apps[app.id].consecutive_failures
+                } 次`
+          }${state.probe.apps[app.id].last_ok_at ? ` · 上次正常 ${esc(state.probe.apps[app.id].last_ok_at)}` : ""}</p></div>`
+        : ""
+    }
     <div class="detail-block"><h3>来源结构</h3><p>站内 ${refs.internal || 0} · 站外 ${refs.external || 0} · 直接 ${
       refs.direct || 0
     }${app.top_external?.length ? ` · 主要站外：${app.top_external.map(esc).join("、")}` : ""}</p></div>

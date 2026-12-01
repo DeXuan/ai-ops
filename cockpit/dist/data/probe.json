@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-01T12:05:00+08:00",
+  "base": "https://example.com/web",
+  "totals": {
+    "apps": 4,
+    "ok": 3,
+    "failed": 1,
+    "consecutive_failures": 2
+  },
+  "apps": {
+    "agora": {
+      "url": "https://example.com/web/agora/",
+      "checked_at": "2026-12-01T12:05:00+08:00",
+      "status_code": 200,
+      "ok": true,
+      "response_ms": 42.1,
+      "cert_days_left": null,
+      "consecutive_failures": 0,
+      "last_ok_at": "2026-12-01T12:05:00+08:00",
+      "error": ""
+    },
+    "ledger": {
+      "url": "https://example.com/web/ledger/",
+      "checked_at": "2026-12-01T12:05:00+08:00",
+      "status_code": 200,
+      "ok": true,
+      "response_ms": 51.2,
+      "cert_days_left": null,
+      "consecutive_failures": 0,
+      "last_ok_at": "2026-12-01T12:05:00+08:00",
+      "error": ""
+    },
+    "metro3d": {
+      "url": "https://example.com/web/metro3d/",
+      "checked_at": "2026-12-01T12:05:00+08:00",
+      "status_code": 200,
+      "ok": true,
+      "response_ms": 88.4,
+      "cert_days_left": null,
+      "consecutive_failures": 0,
+      "last_ok_at": "2026-12-01T12:05:00+08:00",
+      "error": ""
+    },
+    "zero-app": {
+      "url": "https://example.com/web/zero-app/",
+      "checked_at": "2026-12-01T12:05:00+08:00",
+      "status_code": 500,
+      "ok": false,
+      "response_ms": 120.0,
+      "cert_days_left": null,
+      "consecutive_failures": 2,
+      "last_ok_at": "2026-11-17T12:05:00+08:00",
+      "error": "HTTP 500"
+    }
+  }
+}

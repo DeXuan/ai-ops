@@ -67,6 +67,11 @@ fields; producers should not remove fields without bumping the version.
 `{ "https://example.com/story": "2026-12-01" }` — URL to last-seen date.
 Entries older than 14 days are pruned.
 
+### `radar/data/feed.xml`
+
+RSS 2.0 feed of the three latest ideas. Each `<item>` has `title`, `link`,
+`guid` (idea id), `description` (one-liner + need + tags) and `pubDate`.
+
 ### `radar/data/cache/<source>.json`
 
 ```json
@@ -137,6 +142,33 @@ Entries older than 14 days are pruned.
 }
 ```
 
+### `cockpit/data/probe.json`
+
+```json
+{
+  "schema_version": 1,
+  "generated_at": "...",
+  "base": "https://example.com/web",
+  "totals": { "apps": 40, "ok": 38, "failed": 2, "consecutive_failures": 3 },
+  "apps": {
+    "demo-app": {
+      "url": "https://example.com/web/demo-app/",
+      "checked_at": "...",
+      "status_code": 200,
+      "ok": true,
+      "response_ms": 42.5,
+      "cert_days_left": null,
+      "consecutive_failures": 0,
+      "last_ok_at": "...",
+      "error": ""
+    }
+  }
+}
+```
+
+The UI merges this file with `latest.json` by app id. A probe failure never
+changes traffic data.
+
 `action`:
 
 - `orphan`: zero traffic, no inbound link.
@@ -166,22 +198,27 @@ Entries older than 14 days are pruned.
   "category": "餐饮",
   "account": "微信",
   "remark": "午饭",
-  "importedId": "2026-11-01|expense|100.00|餐饮|午饭",
+  "importedId": "ext-TX001",
+  "externalId": "TX001",
   "ruleKeyword": "星巴克"
 }
 ```
 
 `importedId` is assigned before rules run and is the stable key for import
-deduplication. `ruleKeyword` is optional provenance.
+deduplication. When the source exposes a transaction id (`交易号` / `交易单号` /
+`流水号`), it becomes `importedId` (`ext-…`); otherwise a content hash is used.
+`externalId` keeps the raw source id. `ruleKeyword` is optional provenance.
 
 ### Rule
 
 ```json
-{ "id": "rule-...", "keyword": "星巴克", "category": "咖啡", "account": "微信", "type": "expense" }
+{ "id": "rule-...", "keyword": "星巴克", "category": "咖啡", "account": "微信",
+  "type": "expense", "minAmount": null, "maxAmount": null }
 ```
 
 Rules are evaluated in order; first match wins; empty `type` matches both
-income and expense.
+income and expense. `minAmount` / `maxAmount` are optional amount bounds; a rule
+with no keyword but an amount range is valid.
 
 ### Holding
 
@@ -189,6 +226,9 @@ income and expense.
 { "code": "110011", "name": "基金名", "amount": 60000, "cost": 55000,
   "currentValue": 62000, "theme": "主动权益", "feeRate": 1.5 }
 ```
+
+Recurring items also expose `confidence`, `nextDue` and `priceChange`.
+Budget status is `none | ok | warn | over` (`warn` at >= 80%).
 
 ### Import formats
 

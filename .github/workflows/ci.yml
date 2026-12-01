@@ -26,8 +26,10 @@ jobs:
         run: python -m compileall -q shared radar cockpit scripts
       - name: Python collector tests
         run: |
+          python -m unittest shared/tests/test_llm.py
           python -m unittest radar/tests/test_collect.py
           python -m unittest cockpit/tests/test_collect.py
+          python -m unittest cockpit/tests/test_probe.py
       - name: Node tests
         run: |
           node --test radar/tests/core.test.mjs

@@ -182,6 +182,15 @@ function renderReport() {
   const budgets = state.budgets[month] || {};
   const bp = budgetProgress(state.records, month, state.budgets);
   const budgeted = bp.filter((x) => x.budget > 0);
+  const overItems = budgeted.filter((x) => x.status === "over");
+  const warnItems = budgeted.filter((x) => x.status === "warn");
+  const budgetNote = overItems.length
+    ? `<span class="neg">超支：${overItems
+        .map((x) => `${esc(x.category)} ${fmt(Math.abs(x.remaining))}`)
+        .join("、")}</span>${warnItems.length ? `；接近上限：${warnItems.map((x) => esc(x.category)).join("、")}` : ""}`
+    : warnItems.length
+      ? `接近上限：${warnItems.map((x) => esc(x.category)).join("、")}`
+      : "所有已设预算的类别都在范围内。";
   const budgetCats = [
     ...new Set([...s.byCategory.slice(0, 8).map((x) => x.category), ...Object.keys(budgets)]),
   ];
@@ -288,9 +297,7 @@ function renderReport() {
                   )}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(
                     100,
                     x.current > 0 ? (x.current / Math.max(rec.total, 1)) * 100 : 0
-                  )}%;background:#6c9fe8"></div></div><span class="val">${fmt(x.current)} · ${
-                    x.months
-                  } 个月</span></div>`
+                  )}%;background:#6c9fe8"></div></div><span class="val">${fmt(x.current)} · 下次 ${esc(x.nextDue || "—")} · ${x.confidence || 0}%</span></div>`
               )
               .join("")}</div>
              <p class="muted small" style="margin:10px 0 0">合计 ${fmt(rec.total)}，占本月支出 ${rec.share}%。这部分是每月先要留出来的钱。</p>`
@@ -310,19 +317,14 @@ function renderReport() {
                   )}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(
                     100,
                     x.pct || 0
-                  )}%;background:${x.status === "over" ? "var(--red)" : "var(--green)"}"></div></div><span class="val">${fmt(
+                  )}%;background:${
+                    x.status === "over" ? "var(--red)" : x.status === "warn" ? "var(--amber)" : "var(--green)"
+                  }"></div></div><span class="val">${fmt(
                     x.spent
                   )} / ${fmt(x.budget)} · ${x.pct}%</span></div>`
               )
               .join("")}</div>
-             <p class="muted small" style="margin:10px 0 0">${
-               budgeted.filter((x) => x.status === "over").length
-                 ? `<span class="neg">超支：${budgeted
-                     .filter((x) => x.status === "over")
-                     .map((x) => `${esc(x.category)} ${fmt(Math.abs(x.remaining))}`)
-                     .join("、")}</span>`
-                 : "所有已设预算的类别都在范围内。"
-             }</p>`
+             <p class="muted small" style="margin:10px 0 0">${budgetNote}</p>`
           : '<p class="muted">还没有设置预算。展开下面，给最在意的 1-3 个类别设个数。</p>'
       }
       <details class="budget-edit" ${budgeted.length ? "" : "open"}>
@@ -515,6 +517,8 @@ function addRule() {
     keyword,
     category,
     account: $("#ruleAccount").value.trim(),
+    minAmount: toNumber($("#ruleMin").value) || null,
+    maxAmount: toNumber($("#ruleMax").value) || null,
     type: $("#ruleType").value,
   });
   save(LS_RULES, state.rules);
@@ -522,6 +526,8 @@ function addRule() {
   $("#ruleKeyword").value = "";
   $("#ruleCategory").value = "";
   $("#ruleAccount").value = "";
+  $("#ruleMin").value = "";
+  $("#ruleMax").value = "";
   $("#ruleType").value = "";
   toast("规则已添加");
 }
@@ -700,6 +706,7 @@ function importRecords(text, filename = "") {
       // not a JSON backup
     }
     if (backup) {
+      if (state.records.length && !window.confirm("恢复备份会覆盖当前数据，继续？")) return;
       state.records = (backup.records || []).map(normalizeRecord).filter(Boolean);
       state.holdings = (backup.holdings || []).map(normalizeHolding).filter((h) => h.name);
       state.rules = (backup.rules || []).map(normalizeRule).filter((r) => r.keyword && r.category);
@@ -726,7 +733,10 @@ function importRecords(text, filename = "") {
       return;
     }
     const hadCurrent = state.records.some((r) => monthKey(r.date) === state.month);
-    const tagged = records.map((r) => ({ ...r, importedId: r.importedId || recordKey(r) }));
+    const tagged = records.map((r) => ({
+      ...r,
+      importedId: r.importedId || (r.externalId ? `ext-${r.externalId}` : recordKey(r)),
+    }));
     const withRules = applyRules(tagged, state.rules);
     const replace = $("#replaceRecords").checked;
     const { kept, duplicates } = dedupeIncoming(replace ? [] : state.records, withRules);

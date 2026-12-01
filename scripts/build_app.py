@@ -47,19 +47,28 @@ def build(app: str, check_only: bool = False) -> Path:
     for token in ("/*__CSS__*/", "/*__CORE__*/", "/*__UI__*/"):
         if token in out:
             raise SystemExit(f"unreplaced token: {token}")
-    if re.search(r'<(?:script|link)[^>]+(?:src|href)="https?://', out, re.I):
-        raise SystemExit("external script/link found; single-file policy violated")
-    if re.search(r'@import\s+url\(["\']?https?://', out, re.I) or re.search(
-        r'url\(\s*["\']?https?://', out, re.I
+    external_attr = re.search(
+        r'(?:src|href)\s*=\s*["\']?\s*(?:https?:)?//', out, re.I
+    )
+    if external_attr:
+        raise SystemExit("external src/href found; single-file policy violated")
+    if re.search(r'@import\s+(?:url\()?["\']?\s*(?:https?:)?//', out, re.I) or re.search(
+        r'url\(\s*["\']?\s*(?:https?:)?//', out, re.I
     ):
         raise SystemExit("external CSS asset found; single-file policy violated")
-    if re.search(r'(?:fetch|import)\s*\(\s*["\']https?://', out, re.I):
+    if re.search(
+        r'(?:fetch|import|importScripts|Worker|WebSocket|EventSource)\s*\(?\s*["\']\s*(?:https?:)?//',
+        out,
+        re.I,
+    ):
         raise SystemExit("external JS request found; single-file policy violated")
     dest = base / "dist" / "index.html"
     if check_only:
         if not dest.exists():
             raise SystemExit(f"missing build: {dest}")
-        print(f"{app}: build ok ({dest.stat().st_size} bytes)")
+        if dest.read_text(encoding="utf-8") != out:
+            raise SystemExit(f"stale build: {dest}; run scripts/build_app.py {app}")
+        print(f"{app}: build in sync ({dest.stat().st_size} bytes)")
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(out, encoding="utf-8")
@@ -67,7 +76,7 @@ def build(app: str, check_only: bool = False) -> Path:
     if data_dir.is_dir():
         target = dest.parent / "data"
         target.mkdir(parents=True, exist_ok=True)
-        for item in data_dir.glob("*.json"):
+        for item in list(data_dir.glob("*.json")) + list(data_dir.glob("*.xml")):
             (target / item.name).write_text(item.read_text(encoding="utf-8"), encoding="utf-8")
     print(f"{app}: wrote {dest} ({dest.stat().st_size} bytes)")
     return dest

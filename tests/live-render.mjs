@@ -21,6 +21,8 @@ assert.ok(!unknown.includes('icon.svg'),'static svg should be filtered from unkn
 assert.match(await p.locator('#kpis').innerText(),/首页有入口 49/);
 assert.match(await p.locator('#orphanList').innerText(),/没有/);
 assert.match(await p.locator('#hiddenList').innerText(),/agora/);
+assert.match(await p.locator('#kpis').innerText(),/健康异常 0/);
+assert.ok((await p.locator('.health.ok').count()) >= 70, 'health dots render for real probe data');
 await p.screenshot({path:'tests/cockpit-live.png',fullPage:true});
 await b.close();
 if(errors.length){console.error(errors);process.exit(1)}

@@ -99,9 +99,12 @@ assert.match(await page.locator("#catalogList").innerText(), /zero-app/);
 assert.match(await page.locator("#hiddenList").innerText(), /没有/);
 assert.match(await page.locator("#unknownList").innerText(), /newthing/);
 assert.match(await page.locator("#kpis").innerText(), /有访问的应用/);
+assert.match(await page.locator("#kpis").innerText(), /健康异常 1/);
+assert.ok((await page.locator(".health.ok").count()) >= 3, "health dots render");
 await page.locator("#appTable tbody tr").first().locator("[data-detail]").click();
 await page.waitForSelector("#detail:not([hidden])");
 assert.match(await page.locator("#detailBody").innerText(), /首页入链/);
+assert.match(await page.locator("#detailBody").innerText(), /健康探测/);
 await page.locator("[data-close-detail]").click();
 assert.ok(await page.locator("#detail").getAttribute("hidden") !== null, "detail closes");
 

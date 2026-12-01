@@ -73,6 +73,22 @@ test("parse finance JSON (fin-tracker backup shape)", () => {
   assert.equal(skipped, 1);
 });
 
+test("parse Alipay-style CSV with preamble and 收/支", () => {
+  const csv = `支付宝交易记录
+交易时间,交易分类,交易对方,商品说明,收/支,金额,收/付款方式,交易状态,交易号
+2026-11-01 10:00:00,餐饮,星巴克,咖啡,支出,30.00,余额宝,交易成功,TX001
+2026-11-02 10:00:00,转账,张三,红包,不计收支,50.00,余额,交易成功,TX002
+`;
+  const { records, skipped } = parseFinanceCsv(csv);
+  assert.equal(records.length, 1);
+  assert.equal(skipped, 1);
+  assert.equal(records[0].category, "餐饮");
+  assert.equal(records[0].remark, "咖啡");
+  assert.equal(records[0].account, "余额宝");
+  assert.equal(records[0].type, "expense");
+  assert.equal(records[0].externalId, "TX001");
+});
+
 test("parse finance CSV with Chinese headers and BOM", () => {
   const csv = "\ufeff日期,金额,收支类型,类别,账户,备注\r\n2026-11-01,88.00,支出,餐饮,微信,午饭\r\n2026-11-05,3000.00,收入,工资,招行卡,月薪\r\n";
   const { records, skipped } = parseFinanceCsv(csv);
@@ -148,6 +164,16 @@ test("applyRules first match and type filter", () => {
   assert.equal(out[0].ruleKeyword, "星巴克");
   assert.equal(out[1].category, "工资");
   assert.equal(out[1].ruleKeyword, undefined);
+
+  const amountRule = applyRules(
+    [
+      { id: "a", date: "2026-11-01", type: "expense", amount: 150, category: "x", remark: "" },
+      { id: "b", date: "2026-11-01", type: "expense", amount: 50, category: "x", remark: "" },
+    ],
+    [{ keyword: "", category: "大额", minAmount: 100 }]
+  );
+  assert.equal(amountRule[0].category, "大额");
+  assert.equal(amountRule[1].category, "x");
 });
 
 test("dedupeIncoming skips content duplicates", () => {
@@ -163,13 +189,15 @@ test("dedupeIncoming skips content duplicates", () => {
 
 test("budgetProgress marks over budget", () => {
   const { records } = sampleData();
-  const bp = budgetProgress(records, "2026-11", { "2026-11": { 房租: 6000, 餐饮: 3000 } });
+  const bp = budgetProgress(records, "2026-11", { "2026-11": { 房租: 7000, 餐饮: 4000 } });
   const rent = bp.find((x) => x.category === "房租");
   const food = bp.find((x) => x.category === "餐饮");
-  assert.equal(rent.status, "over");
-  assert.equal(rent.remaining, -500);
+  assert.equal(rent.status, "warn");
+  assert.equal(rent.remaining, 500);
   assert.equal(food.status, "ok");
-  assert.equal(food.remaining, 200);
+  assert.equal(food.remaining, 1200);
+  const over = budgetProgress(records, "2026-11", { "2026-11": { 房租: 6000 } });
+  assert.equal(over.find((x) => x.category === "房租").status, "over");
 });
 
 test("accountSummary", () => {
@@ -185,6 +213,8 @@ test("recurring fixed costs", () => {
   assert.deepEqual(r.items.map((x) => x.category), ["房租", "交通"]);
   assert.equal(r.total, 6800);
   assert.equal(r.share, 39.53);
+  assert.equal(r.items[0].nextDue, "2026-12-08");
+  assert.equal(r.items[0].confidence, 100);
   assert.ok(!r.items.some((x) => x.category === "SPA"));
 });
 

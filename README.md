@@ -35,15 +35,16 @@ AI OPS 只做三件有明确下一步的事：
 - 本地规则初筛 3 个候选（Ask HN / Show HN / 热度，保证来源多样），AI 只负责写卡。
 - AI 失败时退回「规则初筛卡」，页面标记 `AI 初筛`，不会拿旧结果冒充新数据。
 - 标签筛选、日期回看（`index.json`）、决策（要做/不做/理由）只存本机。
+- 输出 RSS（`data/feed.xml`），可把每日三个机会接到阅读器。
 
 ### 钱的 X 光
 
-- 导入：财务应用 JSON 备份 / CSV；基金持仓 CSV；Money X-Ray 自己的备份。
-- 自动分类规则：关键词 → 类别/账户（借鉴 Firefly III 的规则顺序与 stop 语义）。
+- 导入：财务应用 JSON 备份 / CSV；兼容支付宝「交易时间/收/支/金额(元)」和微信「交易时间/商品/收/支」表头与前置说明行；基金持仓 CSV；自有备份。
+- 自动分类规则：关键词 / 金额区间 → 类别/账户（借鉴 Firefly III 的规则顺序与 stop 语义）。
 - 导入去重：稳定 `importedId`，改规则后重新导入不会重复。
 - 月度 X 光：收入/支出/结余/储蓄率、分类占比、每日收支、环比/同比、最大支出。
-- 固定支出：连续 3 个月以上、波动 <35%、非可选消费的类别。
-- 预算 vs 实际：按类别设预算，超支高亮（借鉴 Actual Budget 的信封预算）。
+- 固定支出：连续 3 个月以上、波动 <35%、非可选消费的类别，并给出下次到期日与置信度。
+- 预算 vs 实际：按类别设预算，80% 预警、超支高亮（借鉴 Actual Budget 的信封预算）。
 - 账户汇总、基金体检（集中度、主题重叠、年费率）。
 - 隐私：数据只存 `localStorage`；AI 只收到聚合数字与分类/主题名，不发送账户名、备注、原始流水或基金名称。
 
@@ -59,6 +60,7 @@ AI OPS 只做三件有明确下一步的事：
   - `hidden` 零访问 + 首页有入口（入口/文案问题）
   - `low` 低访问；`active` 活跃
 - 每个应用：7 天 / 30 天请求、独立 IP、错误、bot 占比、来源结构、14 天趋势。
+- 可选周度健康探测：状态码、响应时延、连续失败次数（借鉴 Uptime Kuma 的心跳模型）。
 - 应用详情抽屉、搜索、筛选、CSV 导出。
 - 只输出聚合计数，不保存 IP；示例 nginx 片段给 cockpit 加 Basic Auth。
 
@@ -131,8 +133,8 @@ bash scripts/check.sh
 
 包含：
 
-- Python：采集器单测（雷达 5 项、驾驶舱 5 项）
-- Node：雷达 8 项、钱 X 光 22 项、驾驶舱 10 项纯函数单测
+- Python：共享 LLM 4 项、雷达 6 项、驾驶舱采集 5 项、健康探测 1 项
+- Node：雷达 8 项、钱 X 光 23 项、驾驶舱 10 项纯函数单测
 - 构建：三个单文件应用
 - 浏览器（需 Playwright）：`node tests/browser-smoke.mjs`
 
@@ -169,6 +171,7 @@ bash scripts/check_cockpit_auth.sh https://example.com/web/cockpit/ user pass
 ```cron
 0 8 * * *  flock -n /tmp/radar.lock timeout 420 python3 $OPS/radar/collect.py --skip-if-full --apps $WEB/data/apps.json --out $WEB/radar/data
 5 8 * * 1  flock -n /tmp/cockpit.lock timeout 900 python3 $OPS/cockpit/collect.py --apps $WEB/data/apps.json --logs /var/log/nginx --portal-home $WEB/index.html --portal-catalog $WEB/apps-all.html --internal-host example.com --out $WEB/cockpit/data
+10 8 * * 1 flock -n /tmp/probe.lock timeout 300 python3 $OPS/cockpit/probe.py --apps $WEB/data/apps.json --base https://127.0.0.1:9006/web --insecure --out $WEB/cockpit/data
 ```
 
 ## 架构与数据
@@ -183,21 +186,23 @@ bash scripts/check_cockpit_auth.sh https://example.com/web/cockpit/ user pass
 | [Firefly III](https://github.com/firefly-iii/firefly-iii) | 规则引擎、预算、重复交易、导入 | 关键词规则、导入去重、固定支出 |
 | [Actual Budget](https://github.com/actualbudget/actual) | 信封预算、本地优先 | 按类别预算 vs 实际 |
 | [Ghostfolio](https://github.com/ghostfolio/ghostfolio) | 组合集中度、费用、风险分析 | 基金体检（前三大、主题重叠、年费率） |
-| [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) | CSV/Excel 导入映射与规则 | CSV 兼容、xlsx→CSV 转换 |
+| [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) | CSV/Excel 导入映射与规则 | 支付宝/微信表头兼容、xlsx→CSV 转换 |
 | [dompetku](https://github.com/ilramdhan/dompetku) | 周期性交易、预算提醒 | 固定支出识别、预算进度 |
-| [hacker-news-digest](https://github.com/polyrabbit/hacker-news-digest) | LLM 摘要、排序过滤、本地回退 | 3 张立项卡、AI 失败兜底 |
+| [hacker-news-digest](https://github.com/polyrabbit/hacker-news-digest) | LLM 摘要、RSS、本地回退 | 3 张立项卡、`feed.xml`、AI 失败兜底 |
 | [github-trending-api](https://github.com/huchenme/github-trending-api) | 趋势数据 API/缓存语义 | 每源缓存、stale 标记 |
 | [GoAccess](https://github.com/allinurl/goaccess) | 日志指标分类（hits/visitors/errors/referrers） | 驾驶舱指标与 CSV |
 | [Umami](https://github.com/umami-software/umami) | 隐私优先、聚合分析 | 只存计数、不存 IP |
-| [Uptime Kuma](https://github.com/louislam/uptime-kuma) | 状态与心跳模型 | 动作分类（后续加健康探测） |
+| [Uptime Kuma](https://github.com/louislam/uptime-kuma) | 状态/心跳/连续失败 | `cockpit/probe.py` 周度健康探测 |
 
 ## 路线图
 
 - [ ] 驾驶舱：增量日志解析（`app_daily` + offset），支持 90 天
-- [ ] 驾驶舱：应用健康探测（状态码/响应时延/证书剩余天数）
-- [ ] 钱 X 光：规则的金额/日期条件与导入预设（Alipay/WeChat）
-- [ ] 钱 X 光：周期性交易 `next_due` 与预算 80%/100% 提醒
-- [ ] 雷达：RSS 输出与「为什么是今天」的逐条摘要
+- [x] 驾驶舱：应用健康探测（状态码/响应时延/连续失败）
+- [x] 钱 X 光：金额区间规则、支付宝/微信表头兼容
+- [x] 钱 X 光：周期性交易 `next_due`、预算 80% 预警
+- [ ] 钱 X 光：预算 100% 提醒、日期条件规则
+- [x] 雷达：RSS 输出
+- [ ] 雷达：「为什么是今天」的逐条摘要与评论洞察
 - [ ] 共享前端工具（esc/toast/AI client）减少三份重复
 
 ## License

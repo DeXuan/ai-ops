@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal OpenAI-compatible client for the aihot-v2 AI proxy.
+"""Minimal OpenAI-compatible client for an OpenAI-compatible proxy.
 
 The proxy is reachable from the server at https://127.0.0.1:9006/ai/v1/
 (with the site Host header). Override with AI_BASE_URL / AI_MODEL.
@@ -98,7 +98,7 @@ def extract_json(text: str) -> dict:
     if start < 0 or end <= start:
         raise LLMError("no JSON object in response")
     body = cleaned[start : end + 1]
-    body = re.sub(r",\s*([}\]])", r"", body)
+    body = re.sub(r",\s*([}\]])", r"\1", body)
     # Models sometimes concatenate two JSON objects; take the first complete one.
     try:
         obj, _ = json.JSONDecoder().raw_decode(body)

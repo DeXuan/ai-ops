@@ -38,6 +38,7 @@ scp -q cockpit/dist/index.html "$SERVER:$WEB/cockpit/index.html"
 scp -q shared/llm.py "$SERVER:$OPS/shared/llm.py"
 scp -q radar/collect.py "$SERVER:$OPS/radar/collect.py"
 scp -q cockpit/collect.py "$SERVER:$OPS/cockpit/collect.py"
+scp -q cockpit/probe.py "$SERVER:$OPS/cockpit/probe.py"
 
 echo "uploaded to $SERVER:$WEB"
 echo "Next:"

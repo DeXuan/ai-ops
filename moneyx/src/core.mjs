@@ -38,6 +38,7 @@ export function normalizeDate(value) {
 
 export function normalizeType(value) {
   const s = String(value ?? "").trim().toLowerCase();
+  if (/不计收支|中性交易|neutral/.test(s)) return "skip";
   if (/income|收入|入账|工资|salary|credit|贷/.test(s)) return "income";
   if (/expense|支出|消费|debit|借/.test(s)) return "expense";
   return "";
@@ -51,7 +52,7 @@ export function normalizeRecord(raw) {
   if (!type && !Number.isNaN(Number(r.amount ?? r.金额))) {
     type = Number(r.amount ?? r.金额) < 0 ? "expense" : "income";
   }
-  if (!date || !type || !amount) return null;
+  if (!date || !type || type === "skip" || !amount) return null;
   return {
     id: String(r.id || `${date}-${type}-${amount}-${r.category ?? r.类别 ?? ""}`),
     date,
@@ -61,6 +62,7 @@ export function normalizeRecord(raw) {
     account: String(r.account ?? r.账户 ?? "").trim(),
     remark: String(r.remark ?? r.备注 ?? r.note ?? "").trim(),
     importedId: String(r.importedId ?? ""),
+    externalId: String(r.externalId ?? ""),
     ruleKeyword: String(r.ruleKeyword ?? ""),
   };
 }
@@ -98,18 +100,39 @@ function splitCsvLine(line, delimiter) {
 const HEADER_MAP = {
   日期: "date",
   时间: "date",
+  交易时间: "date",
+  交易日期: "date",
   date: "date",
   金额: "amount",
+  "金额(元)": "amount",
+  交易金额: "amount",
+  发生金额: "amount",
+  "金额（元）": "amount",
   amount: "amount",
   收支类型: "type",
+  "收/支": "type",
+  收支: "type",
   类型: "type",
   type: "type",
   类别: "category",
   分类: "category",
+  交易分类: "category",
+  交易类型: "category",
   category: "category",
   账户: "account",
+  "收/付款方式": "account",
+  支付方式: "account",
   account: "account",
+  externalId: "externalId",
+  交易号: "externalId",
+  交易订单号: "externalId",
+  交易单号: "externalId",
+  商户单号: "externalId",
+  流水号: "externalId",
+  交易流水号: "externalId",
   备注: "remark",
+  商品说明: "remark",
+  商品: "remark",
   remark: "remark",
   note: "remark",
 };
@@ -118,13 +141,26 @@ export function parseFinanceCsv(text) {
   const clean = String(text ?? "").replace(/^\ufeff/, "").trim();
   if (!clean) return { records: [], skipped: 0 };
   const lines = clean.split(/\r?\n/).filter((l) => l.trim());
-  const delimiter = (lines[0].match(/\t/g) || []).length > (lines[0].match(/,/g) || []).length ? "\t" : ",";
-  const first = splitCsvLine(lines[0], delimiter).map((h) => h.trim().replace(/^"|"$/g, ""));
-  const hasHeader = first.some((h) => HEADER_MAP[h.toLowerCase()] || HEADER_MAP[h]);
+  const delimiter =
+    (clean.match(/\t/g) || []).length > (clean.match(/,/g) || []).length ? "\t" : ",";
+
+  let headerIndex = -1;
+  let keys = [];
+  for (let i = 0; i < Math.min(lines.length, 20); i += 1) {
+    const cells = splitCsvLine(lines[i], delimiter).map((h) =>
+      h.trim().replace(/^"|"$/g, "")
+    );
+    const mapped = cells.map((h) => HEADER_MAP[h] || HEADER_MAP[h.toLowerCase()]);
+    if (mapped.includes("date") && mapped.includes("amount")) {
+      headerIndex = i;
+      keys = mapped;
+      break;
+    }
+  }
+
   let rows;
-  if (hasHeader) {
-    const keys = first.map((h) => HEADER_MAP[h] || HEADER_MAP[h.toLowerCase()]);
-    rows = lines.slice(1).map((line) => {
+  if (headerIndex >= 0) {
+    rows = lines.slice(headerIndex + 1).map((line) => {
       const cells = splitCsvLine(line, delimiter);
       const obj = {};
       keys.forEach((k, i) => {
@@ -164,6 +200,8 @@ export function normalizeRule(raw) {
     category: String(r.category || "").trim().slice(0, 40),
     account: String(r.account || "").trim().slice(0, 40),
     type: r.type === "expense" || r.type === "income" ? r.type : "",
+    minAmount: toNumber(r.minAmount) > 0 ? round2(toNumber(r.minAmount)) : null,
+    maxAmount: toNumber(r.maxAmount) > 0 ? round2(toNumber(r.maxAmount)) : null,
   };
 }
 
@@ -235,6 +273,13 @@ export function prevMonth(month) {
   const [y, m] = String(month).split("-").map(Number);
   if (!y || !m) return "";
   const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export function nextMonth(month) {
+  const [y, m] = String(month).split("-").map(Number);
+  if (!y || !m) return "";
+  const d = new Date(y, m, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
@@ -466,9 +511,13 @@ export function applyRules(records, rules) {
     const hay = `${r.remark || ""} ${r.category || ""} ${r.account || ""}`.toLowerCase();
     for (const rule of rules) {
       const keyword = String(rule.keyword || "").trim().toLowerCase();
-      if (!keyword) continue;
+      const hasRange = rule.minAmount != null || rule.maxAmount != null;
+      if (!keyword && !hasRange) continue;
       if (rule.type && rule.type !== r.type) continue;
-      if (hay.includes(keyword)) {
+      const amount = Number(r.amount) || 0;
+      if (rule.minAmount != null && amount < Number(rule.minAmount)) continue;
+      if (rule.maxAmount != null && amount > Number(rule.maxAmount)) continue;
+      if (!keyword || hay.includes(keyword)) {
         return {
           ...r,
           category: String(rule.category || r.category || "未分类").trim() || "未分类",
@@ -517,7 +566,8 @@ export function budgetProgress(records, month, budgets = {}) {
         budget,
         remaining: budget > 0 ? round2(budget - spent) : null,
         pct,
-        status: budget <= 0 ? "none" : spent > budget ? "over" : "ok",
+        status:
+          budget <= 0 ? "none" : spent > budget ? "over" : pct >= 80 ? "warn" : "ok",
       };
     })
     .sort((a, b) => (b.budget > 0) - (a.budget > 0) || b.spent - a.spent);
@@ -532,6 +582,7 @@ export function recurringCosts(records, month, months = 6) {
     cursor = prevMonth(cursor);
   }
   const byCat = new Map();
+  const dayMap = new Map();
   for (const r of records || []) {
     if (r.type !== "expense") continue;
     const mk = monthKey(r.date);
@@ -540,6 +591,9 @@ export function recurringCosts(records, month, months = 6) {
     const cur = byCat.get(r.category) || { category: r.category, vals: Array(keys.length).fill(0) };
     cur.vals[idx] += r.amount;
     byCat.set(r.category, cur);
+    const days = dayMap.get(r.category) || [];
+    days.push(Number(String(r.date).slice(8, 10)));
+    dayMap.set(r.category, days);
   }
   const items = [];
   for (const row of byCat.values()) {
@@ -551,11 +605,16 @@ export function recurringCosts(records, month, months = 6) {
     const sd = Math.sqrt(present.reduce((a, b) => a + (b - avg) ** 2, 0) / present.length);
     const cv = avg > 0 ? sd / avg : 1;
     if (cv > 0.35) continue;
+    const days = (dayMap.get(row.category) || []).filter((d) => d >= 1 && d <= 31);
+    const day = days.length ? Math.round(median(days)) : 1;
     items.push({
       category: row.category,
       current: round2(row.vals[0]),
       avg: round2(avg),
       months: present.length,
+      confidence: Math.round((present.length / months) * 100),
+      nextDue: `${nextMonth(month)}-${String(Math.max(1, Math.min(28, day))).padStart(2, "0")}`,
+      priceChange: avg > 0 ? round2(((row.vals[0] - avg) / avg) * 100) : 0,
       cv: round2(cv * 100) / 100,
     });
   }

@@ -25,6 +25,7 @@ import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+from email.utils import format_datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -510,6 +511,47 @@ def update_seen(out_dir: Path, items: list[dict], today: str, days: int = 14) ->
     )
 
 
+# ---------------------------------------------------------------- feed
+def build_feed(payload: dict, site_url: str) -> str:
+    base = site_url.rstrip("/")
+    try:
+        pub = format_datetime(dt.datetime.fromisoformat(payload.get("generated_at", "")))
+    except ValueError:
+        pub = format_datetime(dt.datetime.now().astimezone())
+    items = []
+    for idea in payload.get("ideas") or []:
+        title = html.escape(idea.get("title") or "")
+        desc = " ".join(
+            x
+            for x in [
+                idea.get("one_liner") or "",
+                idea.get("need") or "",
+                "标签：" + " / ".join(idea.get("tags") or []) if idea.get("tags") else "",
+            ]
+            if x
+        )
+        link = f"{base}/#{html.escape(idea.get('id') or '')}"
+        items.append(
+            "<item>"
+            f"<title>{title}</title>"
+            f"<link>{html.escape(link)}</link>"
+            f"<guid isPermaLink=\"false\">{html.escape(idea.get('id') or '')}</guid>"
+            f"<description>{html.escape(desc)}</description>"
+            f"<pubDate>{pub}</pubDate>"
+            "</item>"
+        )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<rss version="2.0"><channel>'
+        f"<title>{html.escape('AI OPS · 选题雷达')}</title>"
+        f"<link>{html.escape(base + '/')}</link>"
+        f"<description>{html.escape(payload.get('memo') or '每天三个 7 天能做完的机会')}</description>"
+        f"<lastBuildDate>{pub}</lastBuildDate>"
+        + "".join(items)
+        + "</channel></rss>"
+    )
+
+
 # ---------------------------------------------------------------- index
 def update_index(out_dir: Path, payload: dict) -> None:
     path = out_dir / "index.json"
@@ -602,12 +644,12 @@ def main() -> int:
                 "error": str(exc)[:120],
             }
     # de-dup identical URLs, keep the first (HN usually has the best discussion)
-    seen: set[str] = set()
+    seen_urls: set[str] = set()
     unique: list[dict] = []
     for item in items:
-        if item["url"] in seen:
+        if item["url"] in seen_urls:
             continue
-        seen.add(item["url"])
+        seen_urls.add(item["url"])
         unique.append(item)
     by_source: dict[str, list[dict]] = {}
     for item in unique:
@@ -720,6 +762,10 @@ def main() -> int:
     text = json.dumps(payload, ensure_ascii=False, indent=2)
     (out_dir / "latest.json").write_text(text, encoding="utf-8")
     (out_dir / f"{today}.json").write_text(text, encoding="utf-8")
+    (out_dir / "feed.xml").write_text(
+        build_feed(payload, os.environ.get("RADAR_SITE_URL", "http://localhost:8781/radar/")),
+        encoding="utf-8",
+    )
     update_index(out_dir, payload)
     log("wrote", out_dir / "latest.json", "ideas=", len(ideas), "ai=", ai_ok)
     return 0

@@ -68,6 +68,7 @@ h1 { margin: 0; font: 600 28px/1.2 var(--serif); letter-spacing: .04em; }
 .search span { color: var(--dim); }
 .search input { flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); padding: 9px 0; font: 14px var(--sans); }
 .btn:focus-visible, .tab:focus-visible, .icon:focus-visible, .reason:focus-visible, .date-select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .btn { appearance: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 13px; font: 500 13px var(--sans); cursor: pointer; transition: .15s; background: transparent; color: var(--muted); }
 .btn:hover { color: var(--text); border-color: var(--line-strong); }
 .btn.primary { background: var(--amber); border-color: var(--amber); color: #17110a; }
@@ -193,6 +194,7 @@ ol.mvp li { margin: 2px 0; }
         <span aria-hidden="true">⌕</span>
         <input id="search" type="search" placeholder="搜索需求 / 标题 / 匹配度" autocomplete="off" aria-label="搜索候选">
       </label>
+      <a class="btn ghost" href="./data/feed.xml" target="_blank" rel="noopener" title="RSS 订阅">RSS</a>
       <button id="export" class="btn ghost" type="button">导出决策</button>
       <button id="reload" class="btn ghost" type="button" title="重新读取数据" aria-label="重新读取数据">↻</button>
     </section>

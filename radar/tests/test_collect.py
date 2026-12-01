@@ -1,11 +1,13 @@
 import datetime as dt
+import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from collect import preselect, minimal_ideas, build_one_prompt, load_seen, update_seen, save_cache, load_cache  # noqa: E402
+from collect import preselect, minimal_ideas, build_one_prompt, load_seen, update_seen, save_cache, load_cache, main  # noqa: E402
 
 
 def item(source, title, kind="story", score=0, comments=0, summary=""):
@@ -39,6 +41,36 @@ class PreselectTest(unittest.TestCase):
         prompt = build_one_prompt(0, items[0], [])
         self.assertIn('"evidence": [0]', prompt)
         self.assertIn("第一个字符必须是 {", prompt)
+
+
+class MainFlowTest(unittest.TestCase):
+    def test_main_no_llm_writes_payload_and_seen(self):
+        fixture = [
+            {
+                "source": source,
+                "kind": "story",
+                "title": f"{source} item {i}",
+                "url": f"https://example.com/{source}/{i}",
+                "summary": "a real user pain",
+                "score": 10 + i,
+                "comments": 2,
+                "created": "",
+            }
+            for source, i in (("HN", 0), ("GitHub", 1), ("ProductHunt", 2))
+        ]
+        with tempfile.TemporaryDirectory() as tmp, patch(
+            "collect.collect_hn", return_value=fixture
+        ), patch("collect.collect_github", return_value=fixture), patch(
+            "collect.collect_producthunt", return_value=fixture
+        ):
+            argv = ["collect.py", "--no-llm", "--out", tmp]
+            with patch.object(sys, "argv", argv):
+                self.assertEqual(main(), 0)
+            data = json.loads((Path(tmp) / "latest.json").read_text(encoding="utf-8"))
+            self.assertEqual(data["schema_version"], 2)
+            self.assertEqual(len(data["ideas"]), 3)
+            self.assertTrue((Path(tmp) / "seen.json").exists())
+            self.assertTrue((Path(tmp) / "feed.xml").exists())
 
 
 class CacheTest(unittest.TestCase):

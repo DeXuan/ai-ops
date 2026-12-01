@@ -20,13 +20,15 @@ SECRET_PATTERNS = [
     "xn--888",
     "恭喜发财",
     "/root/cockpit",
+    "/var/www/aihot",
+    "aihot-v2",
+    "shengling",
+    "cmb-",
 ]
-COCKPIT_DATA = {
-    "cockpit/data/latest.json",
-    "cockpit/data/cockpit.json",
-    "cockpit/dist/data/latest.json",
-    "cockpit/dist/data/cockpit.json",
-}
+COCKPIT_DATA_GLOBS = (
+    "cockpit/data/*.json",
+    "cockpit/dist/data/*.json",
+)
 SKIP_SUFFIX = {".png", ".jpg", ".jpeg", ".gif", ".gz", ".ico", ".woff", ".woff2"}
 
 
@@ -55,13 +57,14 @@ def main() -> int:
         for pattern in SECRET_PATTERNS:
             if pattern in text:
                 errors.append(f"{path}: contains forbidden pattern {pattern!r}")
-        if path.as_posix().replace(str(ROOT.as_posix()) + "/", "") in COCKPIT_DATA:
+        is_cockpit_data = any(path.match(pattern) for pattern in COCKPIT_DATA_GLOBS)
+        if is_cockpit_data:
             try:
                 data = json.loads(text)
                 total = int(data.get("totals", {}).get("apps_total", 0))
                 if total > 10:
                     errors.append(f"{path}: looks like real cockpit data ({total} apps)")
-                if "/var/www/" in text or "shengling" in text or "cmb-" in text:
+                if "/var/www/aihot" in text or "shengling" in text or "cmb-" in text:
                     errors.append(f"{path}: contains deployment-specific paths or app ids")
             except (json.JSONDecodeError, ValueError):
                 errors.append(f"{path}: invalid cockpit JSON")

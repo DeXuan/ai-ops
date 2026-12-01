@@ -2,7 +2,7 @@
 """站点驾驶舱 · nginx log collector.
 
 Run on the server (needs read access to /var/log/nginx):
-    python3 cockpit/collect.py --out /var/www/aihot-v2/cockpit/data
+    python3 cockpit/collect.py --out /var/www/ai-ops/cockpit/data
 
 Only aggregate numbers are written; raw IPs never leave this process.
 """

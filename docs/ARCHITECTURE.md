@@ -63,6 +63,9 @@ AI OPS is three small, independently deployable tools that share one idea:
   - `hidden`: zero traffic, linked from the homepage.
   - `low`: fewer than 5 requests.
   - `active`: everything else.
+- A separate weekly `probe.py` job records status code, latency and
+  consecutive failures per app; it writes `probe.json` and never touches the
+  traffic JSON.
 - Only aggregate counts are written; IP addresses are kept in memory for
   unique counts and never persisted.
 - The dashboard is served behind Basic Auth by the example nginx snippet.
