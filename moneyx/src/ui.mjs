@@ -319,7 +319,7 @@ function renderReport() {
                budgeted.filter((x) => x.status === "over").length
                  ? `<span class="neg">超支：${budgeted
                      .filter((x) => x.status === "over")
-                     .map((x) => `${x.category} ${fmt(Math.abs(x.remaining))}`)
+                     .map((x) => `${esc(x.category)} ${fmt(Math.abs(x.remaining))}`)
                      .join("、")}</span>`
                  : "所有已设预算的类别都在范围内。"
              }</p>`
@@ -443,7 +443,7 @@ function renderFund() {
         <td class="num">${fmt(h.currentValue)}</td>
         <td class="num">${((h.currentValue / f.total) * 100).toFixed(1)}%</td>
         <td class="num ${pnl < 0 ? "neg" : "pos"}">${pnl >= 0 ? "+" : ""}${fmt(pnl)}</td>
-        <td class="num">${h.feeRate}%</td>
+        <td class="num">${esc(h.feeRate)}%</td>
         <td><button class="btn danger" data-del-holding="${i}" type="button">删除</button></td>
       </tr>`;
     })
@@ -559,15 +559,17 @@ function addManualHolding() {
     toast("至少填名称和当前市值");
     return;
   }
-  state.holdings.push({
-    code: $("#mhCode").value.trim(),
-    name,
-    amount: currentValue,
-    cost: toNumber($("#mhCost").value),
-    currentValue,
-    theme: $("#mhTheme").value.trim() || "未分类",
-    feeRate: toNumber($("#mhFee").value),
-  });
+  state.holdings.push(
+    normalizeHolding({
+      code: $("#mhCode").value.trim(),
+      name,
+      amount: currentValue,
+      cost: toNumber($("#mhCost").value),
+      currentValue,
+      theme: $("#mhTheme").value.trim() || "未分类",
+      feeRate: toNumber($("#mhFee").value),
+    })
+  );
   save(LS_HOLDINGS, state.holdings);
   renderAll();
   toast("已添加");
@@ -619,11 +621,11 @@ async function aiFund() {
     const payload = {
       total: f.total,
       pnl: f.pnl,
-      top1: f.top1 ? { name: f.top1.name, share: f.top1.share } : null,
+      top1Share: f.top1 ? f.top1.share : 0,
       top3Share: f.top3.share,
       feeDrag: f.feeDrag,
       themes: f.themes.map((t) => ({ theme: t.theme, share: t.share })),
-      overlaps: f.overlaps.map((t) => ({ theme: t.theme, funds: t.funds })),
+      overlapThemes: f.overlaps.map((t) => t.theme),
     };
     const prompt = `你是我的基金体检顾问。只根据下面的聚合数据，指出集中度、主题重叠、费率拖累，给出 3 条不超过 250 字的中文建议。不要推荐具体基金，不要预测涨跌。
 数据：${JSON.stringify(payload)}`;
@@ -699,9 +701,9 @@ function importRecords(text, filename = "") {
     }
     if (backup) {
       state.records = (backup.records || []).map(normalizeRecord).filter(Boolean);
-      state.holdings = backup.holdings || [];
-      state.rules = backup.rules || [];
-      state.budgets = backup.budgets || {};
+      state.holdings = (backup.holdings || []).map(normalizeHolding).filter((h) => h.name);
+      state.rules = (backup.rules || []).map(normalizeRule).filter((r) => r.keyword && r.category);
+      state.budgets = normalizeBudgets(backup.budgets || {});
       save(LS_RECORDS, state.records);
       save(LS_HOLDINGS, state.holdings);
       save(LS_RULES, state.rules);

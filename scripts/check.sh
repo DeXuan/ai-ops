@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+python scripts/release_check.py
 python -m compileall -q shared radar cockpit scripts
 python -m unittest radar/tests/test_collect.py
 python -m unittest cockpit/tests/test_collect.py

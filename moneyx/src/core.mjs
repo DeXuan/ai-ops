@@ -142,6 +142,47 @@ export function parseFinanceCsv(text) {
   return { records, skipped: rows.length - records.length };
 }
 
+export function normalizeHolding(raw) {
+  const h = raw || {};
+  const currentValue = round2(toNumber(h.currentValue ?? h.amount));
+  return {
+    code: String(h.code || "").trim().slice(0, 32),
+    name: String(h.name || h.code || "").trim().slice(0, 80),
+    amount: round2(toNumber(h.amount ?? currentValue)),
+    cost: round2(toNumber(h.cost)),
+    currentValue: currentValue || round2(toNumber(h.amount)),
+    theme: String(h.theme || "未分类").trim().slice(0, 32) || "未分类",
+    feeRate: Math.max(0, Math.min(100, toNumber(h.feeRate))),
+  };
+}
+
+export function normalizeRule(raw) {
+  const r = raw || {};
+  return {
+    id: String(r.id || `rule-${Date.now()}-${Math.random().toString(16).slice(2)}`),
+    keyword: String(r.keyword || "").trim().slice(0, 60),
+    category: String(r.category || "").trim().slice(0, 40),
+    account: String(r.account || "").trim().slice(0, 40),
+    type: r.type === "expense" || r.type === "income" ? r.type : "",
+  };
+}
+
+export function normalizeBudgets(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [month, cats] of Object.entries(raw)) {
+    if (!/^\d{4}-\d{2}$/.test(month) || !cats || typeof cats !== "object") continue;
+    const row = {};
+    for (const [cat, value] of Object.entries(cats)) {
+      const n = round2(toNumber(value));
+      const key = String(cat).trim().slice(0, 40);
+      if (key && n > 0) row[key] = n;
+    }
+    if (Object.keys(row).length) out[month] = row;
+  }
+  return out;
+}
+
 export function parseHoldingsCsv(text) {
   const clean = String(text ?? "").replace(/^\ufeff/, "").trim();
   if (!clean) return { holdings: [], skipped: 0 };
@@ -174,18 +215,8 @@ export function parseHoldingsCsv(text) {
       keys.forEach((k, i) => {
         if (k) obj[k] = cells[i];
       });
-      const amount = toNumber(obj.amount ?? obj.currentValue);
-      const currentValue = toNumber(obj.currentValue ?? obj.amount);
       if (!obj.name && !obj.code) return null;
-      return {
-        code: String(obj.code || "").trim(),
-        name: String(obj.name || obj.code || "").trim(),
-        amount: round2(amount),
-        cost: round2(toNumber(obj.cost)),
-        currentValue: round2(currentValue || amount),
-        theme: String(obj.theme || "未分类").trim() || "未分类",
-        feeRate: toNumber(obj.feeRate),
-      };
+      return normalizeHolding(obj);
     })
     .filter(Boolean);
   return { holdings, skipped: lines.length - 1 - holdings.length };
@@ -631,7 +662,7 @@ export function aiPayload(records, month, holdings = [], budgets = {}) {
       share: x.share,
       avg3: categoryAverage(records, month, x.category, 3),
     })),
-    anomalies: anomalies(records, month).map((x) => ({ title: x.title, amount: x.amount, detail: x.detail })),
+    anomalies: anomalies(records, month).map((x) => ({ kind: x.kind, title: x.title, amount: x.amount })),
     savingsIdeas: savingsIdeas(records, month).map((x) => x.text),
     fixed: (() => {
       const r = recurringCosts(records, month);
@@ -642,11 +673,11 @@ export function aiPayload(records, month, holdings = [], budgets = {}) {
       funds.total > 0
         ? {
             total: funds.total,
-            top1: funds.top1 ? { name: funds.top1.name, share: funds.top1.share } : null,
+            top1Share: funds.top1 ? funds.top1.share : 0,
             top3Share: funds.top3.share,
             feeDrag: funds.feeDrag,
             themes: funds.themes.slice(0, 6).map((t) => ({ theme: t.theme, share: t.share })),
-            overlaps: funds.overlaps.map((t) => ({ theme: t.theme, funds: t.funds })),
+            overlapThemes: funds.overlaps.map((t) => t.theme),
           }
         : null,
   };

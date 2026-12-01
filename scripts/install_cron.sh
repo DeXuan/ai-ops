@@ -22,6 +22,7 @@ SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 AI_BASE_URL=$AI_BASE_URL
 AI_HOST=$AI_HOST
+AI_INSECURE=${AI_INSECURE:-0}
 # Radar: three attempts each morning; skip if a full AI result already exists.
 0 8 * * *  root flock -n /tmp/ai-ops-radar.lock timeout 420 python3 $OPS/radar/collect.py --skip-if-full --apps $WEB/data/apps.json --out $WEB/radar/data >> /var/log/ai-ops-radar.log 2>&1
 30 8 * * * root flock -n /tmp/ai-ops-radar.lock timeout 420 python3 $OPS/radar/collect.py --skip-if-full --apps $WEB/data/apps.json --out $WEB/radar/data >> /var/log/ai-ops-radar.log 2>&1

@@ -45,7 +45,7 @@ AI OPS 只做三件有明确下一步的事：
 - 固定支出：连续 3 个月以上、波动 <35%、非可选消费的类别。
 - 预算 vs 实际：按类别设预算，超支高亮（借鉴 Actual Budget 的信封预算）。
 - 账户汇总、基金体检（集中度、主题重叠、年费率）。
-- 隐私：数据只存 `localStorage`；AI 只收到聚合数字，不发送账户名/备注/原始流水。
+- 隐私：数据只存 `localStorage`；AI 只收到聚合数字与分类/主题名，不发送账户名、备注、原始流水或基金名称。
 
 ![钱的 X 光](docs/screenshots/moneyx.png)
 
@@ -117,6 +117,7 @@ AI_HOST=localhost
 
 - `AI_BASE_URL` / `AI_HOST`：采集器调用的 OpenAI 兼容端点。默认指向本机
   `http://127.0.0.1:3000/v1`，按你的代理/网关修改。
+- TLS 默认校验。仅当端点在本机回环且使用自签证书时，才设置 `AI_INSECURE=1`。
 - 浏览器端 AI 默认走同源 `/ai/v1/chat/completions`；也可在页面加载前设置
   `window.AI_ENDPOINT = "https://your-gateway/v1/chat/completions"`。
 - `--apps`：应用清单 JSON，至少包含 `{"apps":[{"id","title","category","path"}]}`。
@@ -131,7 +132,7 @@ bash scripts/check.sh
 包含：
 
 - Python：采集器单测（雷达 5 项、驾驶舱 5 项）
-- Node：雷达 8 项、钱 X 光 20 项、驾驶舱 10 项纯函数单测
+- Node：雷达 8 项、钱 X 光 22 项、驾驶舱 10 项纯函数单测
 - 构建：三个单文件应用
 - 浏览器（需 Playwright）：`node tests/browser-smoke.mjs`
 
@@ -146,7 +147,18 @@ bash scripts/install_cron.sh        # 安装雷达/驾驶舱定时任务
 ```
 
 `deploy.sh` 会把静态文件放到 `$WEB_ROOT/{radar,moneyx,cockpit}`，采集器放到
-`$OPS_ROOT`。示例 cron：
+`$OPS_ROOT`。
+
+### 保护驾驶舱
+
+把 [deploy/nginx-cockpit.conf](deploy/nginx-cockpit.conf) include 到 `/web/` 的
+server block，按需修改 alias 和 htpasswd 路径，然后验证：
+
+```bash
+bash scripts/check_cockpit_auth.sh https://example.com/web/cockpit/ user pass
+```
+
+脚本会检查页面和 `data/latest.json` 未登录必须 401、登录后 200。示例 cron：
 
 ```cron
 0 8 * * *  flock -n /tmp/radar.lock timeout 420 python3 $OPS/radar/collect.py --skip-if-full --apps $WEB/data/apps.json --out $WEB/radar/data

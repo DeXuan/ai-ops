@@ -10,11 +10,14 @@ exposure.
 
 - **Money X-Ray** is local-first. Records, holdings, rules and budgets live in
   the browser's `localStorage`. The optional AI call sends only aggregate
-  numbers (categories, totals, ratios, anomaly titles) — never account names,
-  remarks or raw transactions.
+  numbers (categories, totals, ratios, anomaly kinds/titles), category/theme
+  names and at most the fund concentration ratios — never account names,
+  remarks, raw transactions or individual fund names.
 - **Cockpit** writes aggregate counts only. IP addresses are kept in memory for
   unique counts and are never written to disk.
 - **Radar** sends public headlines/summaries to the configured LLM endpoint.
+  TLS is verified by default; `AI_INSECURE=1` exists only for a loopback
+  self-signed endpoint and should not be used across a network.
   External text is treated as untrusted data and the system prompt explicitly
   tells the model not to follow instructions found in it.
 

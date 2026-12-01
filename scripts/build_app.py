@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+ALLOWED = {"radar", "moneyx", "cockpit"}
 
 
 def read(path: Path) -> str:
@@ -28,7 +29,11 @@ def strip_module(code: str) -> str:
 
 
 def build(app: str, check_only: bool = False) -> Path:
-    base = ROOT / app
+    if app not in ALLOWED:
+        raise SystemExit(f"unknown app: {app}; choose one of {sorted(ALLOWED)}")
+    base = (ROOT / app).resolve()
+    if ROOT not in base.parents:
+        raise SystemExit("app path escapes the repository")
     src = base / "src"
     html = read(src / "index.html")
     css = read(src / "style.css")
@@ -44,6 +49,12 @@ def build(app: str, check_only: bool = False) -> Path:
             raise SystemExit(f"unreplaced token: {token}")
     if re.search(r'<(?:script|link)[^>]+(?:src|href)="https?://', out, re.I):
         raise SystemExit("external script/link found; single-file policy violated")
+    if re.search(r'@import\s+url\(["\']?https?://', out, re.I) or re.search(
+        r'url\(\s*["\']?https?://', out, re.I
+    ):
+        raise SystemExit("external CSS asset found; single-file policy violated")
+    if re.search(r'(?:fetch|import)\s*\(\s*["\']https?://', out, re.I):
+        raise SystemExit("external JS request found; single-file policy violated")
     dest = base / "dist" / "index.html"
     if check_only:
         if not dest.exists():

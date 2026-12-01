@@ -55,7 +55,11 @@ def chat(
         "Host": os.environ.get("AI_HOST", DEFAULT_HOST),
         "User-Agent": "ai-ops/1.0",
     }
-    ctx = ssl._create_unverified_context()
+    ctx = (
+        ssl._create_unverified_context()
+        if os.environ.get("AI_INSECURE") == "1"
+        else ssl.create_default_context()
+    )
     last_err: Exception | None = None
     for attempt in range(retries + 1):
         try:

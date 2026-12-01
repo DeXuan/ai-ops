@@ -450,6 +450,44 @@ function parseFinanceCsv(text) {
   const records = rows.map(normalizeRecord).filter(Boolean);
   return { records, skipped: rows.length - records.length };
 }
+function normalizeHolding(raw) {
+  const h = raw || {};
+  const currentValue = round2(toNumber(h.currentValue ?? h.amount));
+  return {
+    code: String(h.code || "").trim().slice(0, 32),
+    name: String(h.name || h.code || "").trim().slice(0, 80),
+    amount: round2(toNumber(h.amount ?? currentValue)),
+    cost: round2(toNumber(h.cost)),
+    currentValue: currentValue || round2(toNumber(h.amount)),
+    theme: String(h.theme || "未分类").trim().slice(0, 32) || "未分类",
+    feeRate: Math.max(0, Math.min(100, toNumber(h.feeRate))),
+  };
+}
+function normalizeRule(raw) {
+  const r = raw || {};
+  return {
+    id: String(r.id || `rule-${Date.now()}-${Math.random().toString(16).slice(2)}`),
+    keyword: String(r.keyword || "").trim().slice(0, 60),
+    category: String(r.category || "").trim().slice(0, 40),
+    account: String(r.account || "").trim().slice(0, 40),
+    type: r.type === "expense" || r.type === "income" ? r.type : "",
+  };
+}
+function normalizeBudgets(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [month, cats] of Object.entries(raw)) {
+    if (!/^\d{4}-\d{2}$/.test(month) || !cats || typeof cats !== "object") continue;
+    const row = {};
+    for (const [cat, value] of Object.entries(cats)) {
+      const n = round2(toNumber(value));
+      const key = String(cat).trim().slice(0, 40);
+      if (key && n > 0) row[key] = n;
+    }
+    if (Object.keys(row).length) out[month] = row;
+  }
+  return out;
+}
 function parseHoldingsCsv(text) {
   const clean = String(text ?? "").replace(/^\ufeff/, "").trim();
   if (!clean) return { holdings: [], skipped: 0 };
@@ -482,18 +520,8 @@ function parseHoldingsCsv(text) {
       keys.forEach((k, i) => {
         if (k) obj[k] = cells[i];
       });
-      const amount = toNumber(obj.amount ?? obj.currentValue);
-      const currentValue = toNumber(obj.currentValue ?? obj.amount);
       if (!obj.name && !obj.code) return null;
-      return {
-        code: String(obj.code || "").trim(),
-        name: String(obj.name || obj.code || "").trim(),
-        amount: round2(amount),
-        cost: round2(toNumber(obj.cost)),
-        currentValue: round2(currentValue || amount),
-        theme: String(obj.theme || "未分类").trim() || "未分类",
-        feeRate: toNumber(obj.feeRate),
-      };
+      return normalizeHolding(obj);
     })
     .filter(Boolean);
   return { holdings, skipped: lines.length - 1 - holdings.length };
@@ -915,7 +943,7 @@ function aiPayload(records, month, holdings = [], budgets = {}) {
       share: x.share,
       avg3: categoryAverage(records, month, x.category, 3),
     })),
-    anomalies: anomalies(records, month).map((x) => ({ title: x.title, amount: x.amount, detail: x.detail })),
+    anomalies: anomalies(records, month).map((x) => ({ kind: x.kind, title: x.title, amount: x.amount })),
     savingsIdeas: savingsIdeas(records, month).map((x) => x.text),
     fixed: (() => {
       const r = recurringCosts(records, month);
@@ -926,11 +954,11 @@ function aiPayload(records, month, holdings = [], budgets = {}) {
       funds.total > 0
         ? {
             total: funds.total,
-            top1: funds.top1 ? { name: funds.top1.name, share: funds.top1.share } : null,
+            top1Share: funds.top1 ? funds.top1.share : 0,
             top3Share: funds.top3.share,
             feeDrag: funds.feeDrag,
             themes: funds.themes.slice(0, 6).map((t) => ({ theme: t.theme, share: t.share })),
-            overlaps: funds.overlaps.map((t) => ({ theme: t.theme, funds: t.funds })),
+            overlapThemes: funds.overlaps.map((t) => t.theme),
           }
         : null,
   };
@@ -1332,7 +1360,7 @@ function renderReport() {
                budgeted.filter((x) => x.status === "over").length
                  ? `<span class="neg">超支：${budgeted
                      .filter((x) => x.status === "over")
-                     .map((x) => `${x.category} ${fmt(Math.abs(x.remaining))}`)
+                     .map((x) => `${esc(x.category)} ${fmt(Math.abs(x.remaining))}`)
                      .join("、")}</span>`
                  : "所有已设预算的类别都在范围内。"
              }</p>`
@@ -1456,7 +1484,7 @@ function renderFund() {
         <td class="num">${fmt(h.currentValue)}</td>
         <td class="num">${((h.currentValue / f.total) * 100).toFixed(1)}%</td>
         <td class="num ${pnl < 0 ? "neg" : "pos"}">${pnl >= 0 ? "+" : ""}${fmt(pnl)}</td>
-        <td class="num">${h.feeRate}%</td>
+        <td class="num">${esc(h.feeRate)}%</td>
         <td><button class="btn danger" data-del-holding="${i}" type="button">删除</button></td>
       </tr>`;
     })
@@ -1572,15 +1600,17 @@ function addManualHolding() {
     toast("至少填名称和当前市值");
     return;
   }
-  state.holdings.push({
-    code: $("#mhCode").value.trim(),
-    name,
-    amount: currentValue,
-    cost: toNumber($("#mhCost").value),
-    currentValue,
-    theme: $("#mhTheme").value.trim() || "未分类",
-    feeRate: toNumber($("#mhFee").value),
-  });
+  state.holdings.push(
+    normalizeHolding({
+      code: $("#mhCode").value.trim(),
+      name,
+      amount: currentValue,
+      cost: toNumber($("#mhCost").value),
+      currentValue,
+      theme: $("#mhTheme").value.trim() || "未分类",
+      feeRate: toNumber($("#mhFee").value),
+    })
+  );
   save(LS_HOLDINGS, state.holdings);
   renderAll();
   toast("已添加");
@@ -1632,11 +1662,11 @@ async function aiFund() {
     const payload = {
       total: f.total,
       pnl: f.pnl,
-      top1: f.top1 ? { name: f.top1.name, share: f.top1.share } : null,
+      top1Share: f.top1 ? f.top1.share : 0,
       top3Share: f.top3.share,
       feeDrag: f.feeDrag,
       themes: f.themes.map((t) => ({ theme: t.theme, share: t.share })),
-      overlaps: f.overlaps.map((t) => ({ theme: t.theme, funds: t.funds })),
+      overlapThemes: f.overlaps.map((t) => t.theme),
     };
     const prompt = `你是我的基金体检顾问。只根据下面的聚合数据，指出集中度、主题重叠、费率拖累，给出 3 条不超过 250 字的中文建议。不要推荐具体基金，不要预测涨跌。
 数据：${JSON.stringify(payload)}`;
@@ -1712,9 +1742,9 @@ function importRecords(text, filename = "") {
     }
     if (backup) {
       state.records = (backup.records || []).map(normalizeRecord).filter(Boolean);
-      state.holdings = backup.holdings || [];
-      state.rules = backup.rules || [];
-      state.budgets = backup.budgets || {};
+      state.holdings = (backup.holdings || []).map(normalizeHolding).filter((h) => h.name);
+      state.rules = (backup.rules || []).map(normalizeRule).filter((r) => r.keyword && r.category);
+      state.budgets = normalizeBudgets(backup.budgets || {});
       save(LS_RECORDS, state.records);
       save(LS_HOLDINGS, state.holdings);
       save(LS_RULES, state.rules);

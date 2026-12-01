@@ -19,6 +19,8 @@ import {
   dedupeIncoming,
   budgetProgress,
   accountSummary,
+  normalizeHolding,
+  normalizeBudgets,
   narrative,
   aiPayload,
   toReportMarkdown,
@@ -204,6 +206,27 @@ test("fund concentration warning", () => {
   ]);
   assert.match(f.risk, /集中度/);
   assert.equal(f.overlaps.length, 1);
+});
+
+test("aiPayload never includes remarks, accounts or fund names", () => {
+  const records = [
+    { id: "x", date: "2026-11-01", type: "expense", amount: 9999, category: "私人", account: "招行卡", remark: "绝密备注XYZ" },
+  ];
+  const holdings = [{ name: "易方达秘密基金", currentValue: 1000, cost: 900, theme: "主动", feeRate: 1 }];
+  const payload = JSON.stringify(aiPayload(records, "2026-11", holdings, {}));
+  assert.ok(!payload.includes("绝密备注XYZ"));
+  assert.ok(!payload.includes("招行卡"));
+  assert.ok(!payload.includes("易方达秘密基金"));
+});
+
+test("normalizeHolding and normalizeBudgets are defensive", () => {
+  const h = normalizeHolding({ name: "<img src=x>", currentValue: "1,000", cost: "x", feeRate: "<script>", theme: "t" });
+  assert.equal(h.currentValue, 1000);
+  assert.equal(h.cost, 0);
+  assert.equal(h.feeRate, 0);
+  assert.equal(h.theme, "t");
+  const b = normalizeBudgets({ "2026-11": { 餐饮: "1200", 房租: "<img>" }, bad: { x: 1 } });
+  assert.deepEqual(b, { "2026-11": { 餐饮: 1200 } });
 });
 
 test("narrative and report include key numbers, AI payload has no accounts/remarks", () => {
