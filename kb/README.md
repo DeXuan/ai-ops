@@ -60,6 +60,13 @@ kb/
 └── tests/
 ```
 
+## 部署到服务器（可选）
+
+- 把 `kb/` 放到 `/opt/ai-ops/kb/`，建 `/var/lib/ai-ops/kb.sqlite`（属主 `aiops`）；
+- 用 `deploy/kb.service` 作为 systemd 服务；
+- 用 `deploy/nginx-kb.conf` 暴露 `/web/kb/`，**必须**改 htpasswd 并加 Basic Auth；
+- `kb_docs/` 与 SQLite 文件不要放进 Web 根目录，也不要提交 Git。
+
 ## 说明
 
 - 默认监听 `127.0.0.1`；公网部署请放在 nginx Basic Auth 后。
