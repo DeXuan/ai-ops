@@ -82,9 +82,11 @@ allowing unit tests.
 
 - Static files: `$WEB_ROOT/{radar,moneyx,cockpit}/`
 - Collectors: `$OPS_ROOT/{radar,cockpit,shared}/`
-- Cron: `/etc/cron.d/ai-ops`
+- Cron: `/etc/cron.d/ai-ops` (runs as a dedicated non-root `aiops` user;
+  `adm` group read access for nginx logs)
 - The reverse proxy serves `$WEB_ROOT` under `/web/`; cockpit has an extra
-  `location ^~ /web/cockpit/` with Basic Auth.
+  `location ^~ /web/cockpit/` with Basic Auth; `/web-ai/v1/` goes through
+  `shared/ai_guard.py` (model allowlist, token/body caps, per-IP limit).
 
 ## Design principles
 

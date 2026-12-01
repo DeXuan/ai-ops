@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2026-12-01
+
+- Radar: starred-tag interest profile now boosts ranking (not just filters).
+- Security: CSP meta in all three single-file apps; AI guard on dedicated
+  `/web-ai/v1/`; cron runs as non-root `aiops` with adm-group log access.
+- Ops: deploy/cron scripts support `CRON_USER`; nginx security header template.
+
 ## 0.3.1 — 2026-12-01
 
 - AI guard service: separate `/web-ai/v1/` endpoint with model allowlist,

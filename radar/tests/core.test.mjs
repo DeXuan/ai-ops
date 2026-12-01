@@ -5,6 +5,7 @@ import {
   tier,
   filterIdeas,
   allTags,
+  interestBoost,
   decisionStats,
   formatDate,
   staleHours,
@@ -41,6 +42,9 @@ test("filterIdeas by status and query", () => {
   ideas[1].tags = ["工具", "运维"];
   assert.equal(filterIdeas(ideas, { tag: "工具" }, decisions).length, 2);
   assert.deepEqual(allTags(ideas), [["工具", 2], ["运维", 1]]);
+  assert.equal(interestBoost({ tags: ["工具", "运维"] }, ["工具"]), 5);
+  assert.equal(interestBoost({ tags: ["工具"] }, ["工具", "运维"]), 5);
+  assert.equal(interestBoost({ tags: [] }, ["工具"]), 0);
 });
 
 test("decisionStats counts open correctly", () => {

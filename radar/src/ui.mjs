@@ -192,9 +192,9 @@ function renderMeta() {
 }
 
 function sortedIdeas() {
-  return [...(state.payload?.ideas || [])].sort(
-    (a, b) => (b.total ?? scoreTotal(b.scores)) - (a.total ?? scoreTotal(a.scores))
-  );
+  const score = (idea) =>
+    (idea.total ?? scoreTotal(idea.scores)) + interestBoost(idea, state.interests);
+  return [...(state.payload?.ideas || [])].sort((a, b) => score(b) - score(a));
 }
 
 function renderHero() {

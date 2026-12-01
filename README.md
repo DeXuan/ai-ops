@@ -34,7 +34,7 @@ AI OPS 只做三件有明确下一步的事：
 - 跨天 URL 去重：14 天内出现过的来源不再重复推荐（候选不足 3 个时自动放宽）。
 - 本地规则初筛 3 个候选（Ask HN / Show HN / 热度，保证来源多样），AI 只负责写卡。
 - AI 失败时退回「规则初筛卡」，页面标记 `AI 初筛`，不会拿旧结果冒充新数据。
-- 标签筛选/关注画像（`radar.interests.v1`）、日期回看（`index.json`）、决策（要做/不做/理由）只存本机。
+- 标签筛选/关注画像（`radar.interests.v1`）+ 关注标签排序加权、日期回看（`index.json`）、决策（要做/不做/理由）只存本机。
 - 只对最终 3 个候选抓取 HN 顶层评论，作为 AI 写卡与卡片的“社区讨论”证据。
 - 输出 RSS（`data/feed.xml`），可把每日三个机会接到阅读器。
 
@@ -149,7 +149,7 @@ CI 在 GitHub Actions 上跑 Python/Node 单测和构建；浏览器测试本地
 bash scripts/deploy.sh              # 构建 + 上传
 bash scripts/deploy.sh --build-only # 只构建
 bash scripts/install_cron.sh        # 安装雷达/驾驶舱/健康探测定时任务
-# 生产建议：CRON_USER=aiops，并只授予日志和 apps.json 的读权限
+# 生产建议：CRON_USER=aiops；本项目线上已切换到 aiops（adm 组读 nginx 日志）
 ```
 
 `deploy.sh` 会把静态文件放到 `$WEB_ROOT/{radar,moneyx,cockpit}`，采集器放到
@@ -165,7 +165,8 @@ bash scripts/check_cockpit_auth.sh https://example.com/web/cockpit/ user pass
 ```
 
 脚本会检查页面和 `data/latest.json` 未登录必须 401、登录后 200。
-全站安全头模板见 [deploy/nginx-security-headers.conf](deploy/nginx-security-headers.conf)。
+全站安全头模板见 [deploy/nginx-security-headers.conf](deploy/nginx-security-headers.conf)；
+三个页面的 `src/index.html` 也内置了 CSP meta，避免依赖反向代理配置。
 
 ### AI 网关安全
 

@@ -14,6 +14,11 @@ export function scoreTotal(scores = {}) {
   return Math.round(sum * 100) / 10;
 }
 
+export function interestBoost(idea, interests = []) {
+  const hits = (idea?.tags || []).filter((t) => (interests || []).includes(t)).length;
+  return Math.min(10, hits * 5);
+}
+
 export function tier(total) {
   if (total >= 75) return { key: "now", label: "立即做", cls: "now" };
   if (total >= 60) return { key: "try", label: "值得试", cls: "try" };

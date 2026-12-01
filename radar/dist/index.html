@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'">
 <meta name="robots" content="noindex">
 <title>选题雷达 · IDEA RADAR</title>
 <style>:root {
@@ -246,6 +247,10 @@ function scoreTotal(scores = {}) {
     n("feasible") * WEIGHTS.feasible +
     n("distribution") * WEIGHTS.distribution;
   return Math.round(sum * 100) / 10;
+}
+function interestBoost(idea, interests = []) {
+  const hits = (idea?.tags || []).filter((t) => (interests || []).includes(t)).length;
+  return Math.min(10, hits * 5);
 }
 function tier(total) {
   if (total >= 75) return { key: "now", label: "立即做", cls: "now" };
@@ -530,9 +535,9 @@ function renderMeta() {
 }
 
 function sortedIdeas() {
-  return [...(state.payload?.ideas || [])].sort(
-    (a, b) => (b.total ?? scoreTotal(b.scores)) - (a.total ?? scoreTotal(a.scores))
-  );
+  const score = (idea) =>
+    (idea.total ?? scoreTotal(idea.scores)) + interestBoost(idea, state.interests);
+  return [...(state.payload?.ideas || [])].sort((a, b) => score(b) - score(a));
 }
 
 function renderHero() {

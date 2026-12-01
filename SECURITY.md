@@ -25,8 +25,10 @@ exposure.
 
 - Put the cockpit behind Basic Auth (see `deploy/nginx-cockpit.conf`) and
   verify with `scripts/check_cockpit_auth.sh`. Use HTTPS.
-- Apply `deploy/nginx-security-headers.conf` (CSP, frame denial, nosniff) and
-  run collectors as a dedicated `CRON_USER` with only the needed read access.
+- The built pages include a CSP meta tag; also apply
+  `deploy/nginx-security-headers.conf` (CSP, frame denial, nosniff) and run
+  collectors as a dedicated `CRON_USER` (`aiops`) with only the needed read
+  access (nginx logs via `adm`).
 - The AI endpoint is shared; keep its own rate limit, authentication, model
   allowlist and request-size/`max_tokens` caps. `limit_req` is not auth.
 - The browser apps use `/web-ai/v1/` served by `shared/ai_guard.py` (model
