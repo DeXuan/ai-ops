@@ -136,7 +136,7 @@ def make_handler(limiter: RateLimiter):
             self.wfile.write(body)
 
         def do_GET(self):  # noqa: N802
-            if self.path.rstrip("/") == "/healthz":
+            if self.path.rstrip("/") in ("/healthz", "/v1/healthz"):
                 self._json(200, {"ok": True, "allowed_models": sorted(allowed_models())})
             else:
                 self._json(404, {"error": "not found"})
@@ -145,8 +145,9 @@ def make_handler(limiter: RateLimiter):
             if not self.path.endswith("/chat/completions"):
                 self._json(404, {"error": "not found"})
                 return
-            ip = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-            ip = ip or self.client_address[0]
+            # nginx sets X-Real-IP; prefer it over a spoofable X-Forwarded-For.
+            xff = [x.strip() for x in (self.headers.get("X-Forwarded-For") or "").split(",") if x.strip()]
+            ip = self.headers.get("X-Real-IP") or (xff[-1] if xff else "") or self.client_address[0]
             if not limiter.allow(ip):
                 self._json(429, {"error": {"message": "rate limit exceeded", "type": "guard_rate_limit"}})
                 return
