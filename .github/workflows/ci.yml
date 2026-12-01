@@ -31,6 +31,7 @@ jobs:
           python -m unittest radar/tests/test_collect.py
           python -m unittest cockpit/tests/test_collect.py
           python -m unittest cockpit/tests/test_probe.py
+          python -m unittest kb/tests/test_core.py
       - name: Node tests
         run: |
           node --test radar/tests/core.test.mjs

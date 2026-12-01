@@ -13,6 +13,7 @@
 | **选题雷达** `radar/` | 每天从 HN / GitHub / Product Hunt 抓候选，规则初筛 + AI 写成 3 张立项卡 | Python 采集器 + 单文件看板 |
 | **钱的 X 光** `moneyx/` | 导入账单和基金持仓，输出「3 个异常、2 个可省、1 个决策」 | 纯浏览器，本地优先 |
 | **站点驾驶舱** `cockpit/` | 读 nginx 日志和门户入链，回答「谁在活、谁只在目录、谁该改入口」 | Python 采集器 + 单文件看板 |
+| **知识库 KB** `kb/` | 本地文档 → FTS5 + 可选向量 → 带引用回答 | SQLite + stdlib HTTP + 单文件前端 |
 
 ![选题雷达](docs/screenshots/radar.png)
 
@@ -136,7 +137,7 @@ bash scripts/check.sh
 
 包含：
 
-- Python：共享 LLM 4 项、AI 守卫 4 项、雷达 10 项、驾驶舱采集 5 项、健康探测 2 项
+- Python：共享 LLM 4 项、AI 守卫 4 项、雷达 10 项、驾驶舱采集 5 项、健康探测 2 项、KB 4 项
 - Node：雷达 8 项、钱 X 光 28 项、驾驶舱 10 项、共享 UI 1 项
 - 构建：三个单文件应用
 - 浏览器（需 Playwright）：`node tests/browser-smoke.mjs`
@@ -180,6 +181,17 @@ bash scripts/check_cockpit_auth.sh https://example.com/web/cockpit/ user pass
 5 8 * * 1  flock -n /tmp/cockpit.lock timeout 900 python3 $OPS/cockpit/collect.py --apps $WEB/data/apps.json --logs /var/log/nginx --portal-home $WEB/index.html --portal-catalog $WEB/apps-all.html --internal-host example.com --out $WEB/cockpit/data
 10 8 * * 1 flock -n /tmp/probe.lock timeout 300 python3 $OPS/cockpit/probe.py --apps $WEB/data/apps.json --base https://127.0.0.1:9006/web --insecure --out $WEB/cockpit/data
 ```
+
+## 知识库 KB
+
+```bash
+python kb/ingest.py kb_docs --db kb/data/kb.sqlite
+python kb/server.py --db kb/data/kb.sqlite --port 8020
+# http://127.0.0.1:8020/
+```
+
+详细说明见 [kb/README.md](kb/README.md)。默认只用 FTS5，零额外依赖；安装
+`sentence-transformers` 后可加 `--embed` 启用向量检索。
 
 ## 架构与数据
 

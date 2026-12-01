@@ -6,3 +6,6 @@ tests/*.png
 *.log
 !cockpit/tests/fixtures/logs/access.log
 .DS_Store
+kb/data/*.sqlite
+kb/data/*.db
+kb_docs/

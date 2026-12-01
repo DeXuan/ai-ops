@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 — 2026-12-01
+
+- New `kb/` module: local-first RAG knowledge base with SQLite FTS5,
+  optional sentence-transformers vectors, hybrid RRF retrieval, cited answers,
+  and a single-file UI.
+
 ## 0.5.0 — 2026-12-01
 
 - Shared `ui-kit.mjs` inlined into all three builds: `esc`, `toast`,

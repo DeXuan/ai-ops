@@ -51,7 +51,16 @@ AI OPS is three small, independently deployable tools that share one idea:
   fixed costs, budgets, account summary, fund concentration/fees.
 - AI receives only aggregate numbers (no account names, remarks or raw rows).
 
-### 3. Cockpit
+### 3. KB (knowledge base)
+
+- `kb/ingest.py` scans `md/txt/html/pdf/docx`, chunks by headings, stores in
+  SQLite (`documents`, `chunks`, FTS5, optional embedding BLOBs).
+- `kb/search.py` fuses FTS5 and optional vector results with RRF; `ask()` builds
+  a numbered context and requires citations.
+- `kb/server.py` is a stdlib HTTP API + single-file UI; bind to localhost and
+  put it behind nginx Basic Auth for remote use.
+
+### 4. Cockpit
 
 - `cockpit/collect.py` parses nginx combined logs (plain or `.gz`) for a
   configurable window.

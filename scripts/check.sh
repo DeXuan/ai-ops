@@ -10,6 +10,7 @@ python -m unittest shared/tests/test_ai_guard.py
 python -m unittest radar/tests/test_collect.py
 python -m unittest cockpit/tests/test_collect.py
 python -m unittest cockpit/tests/test_probe.py
+python -m unittest kb/tests/test_core.py
 node --test radar/tests/core.test.mjs
 node --test moneyx/tests/core.test.mjs
 node --test cockpit/tests/core.test.mjs
