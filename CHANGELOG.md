@@ -4,6 +4,7 @@
 
 - Cockpit health probe: four states (`up/degraded/down/unknown`), state
   history, state-change alerts, configurable slow threshold.
+- Money X-Ray: recurring payment confirmation per month, included in backup.
 
 ## 0.2.0 — 2026-12-01
 

@@ -65,6 +65,10 @@ assert.match(await page.locator("#report").innerText(), /本月决策/);
 assert.match(await page.locator("#report").innerText(), /固定支出/);
 assert.match(await page.locator("#report").innerText(), /预算 vs 实际/);
 assert.match(await page.locator("#report").innerText(), /账户/);
+await page.locator("[data-confirm-rec]").first().click();
+assert.match(await page.locator("#report").innerText(), /本月已确认/);
+const recurring = await page.evaluate(() => JSON.parse(localStorage.getItem("moneyx.recurring.v1") || "{}"));
+assert.ok(Object.values(recurring).some((x) => x.confirmed.includes("2026-11")), "recurring confirmation persisted");
 
 await page.getByRole("tab", { name: "基金体检" }).click();
 await page.waitForSelector("#fundReport .kpis");

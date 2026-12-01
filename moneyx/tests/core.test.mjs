@@ -21,6 +21,7 @@ import {
   accountSummary,
   normalizeHolding,
   normalizeBudgets,
+  normalizeRecurring,
   narrative,
   aiPayload,
   toReportMarkdown,
@@ -247,6 +248,15 @@ test("aiPayload never includes remarks, accounts or fund names", () => {
   assert.ok(!payload.includes("绝密备注XYZ"));
   assert.ok(!payload.includes("招行卡"));
   assert.ok(!payload.includes("易方达秘密基金"));
+});
+
+test("normalizeRecurring filters invalid months", () => {
+  const out = normalizeRecurring({
+    房租: { confirmed: ["2026-11", "bad", "2026-11"], skipped: ["2026-10"] },
+    "": { confirmed: ["2026-11"] },
+    x: "no",
+  });
+  assert.deepEqual(out, { 房租: { confirmed: ["2026-11"], skipped: ["2026-10"] } });
 });
 
 test("normalizeHolding and normalizeBudgets are defensive", () => {

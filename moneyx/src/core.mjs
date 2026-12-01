@@ -205,6 +205,19 @@ export function normalizeRule(raw) {
   };
 }
 
+export function normalizeRecurring(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [category, value] of Object.entries(raw)) {
+    const key = String(category).trim().slice(0, 40);
+    if (!key || !value || typeof value !== "object") continue;
+    const confirmed = [...new Set((value.confirmed || []).filter((m) => /^\d{4}-\d{2}$/.test(String(m))))].sort();
+    const skipped = [...new Set((value.skipped || []).filter((m) => /^\d{4}-\d{2}$/.test(String(m))))].sort();
+    if (confirmed.length || skipped.length) out[key] = { confirmed, skipped };
+  }
+  return out;
+}
+
 export function normalizeBudgets(raw) {
   const out = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;

@@ -192,6 +192,7 @@ traffic data.
 | `moneyx.holdings.v1` | `Holding[]` |
 | `moneyx.rules.v1` | `Rule[]` |
 | `moneyx.budgets.v1` | `{ [YYYY-MM]: { [category]: number } }` |
+| `moneyx.recurring.v1` | `{ [category]: { confirmed: [YYYY-MM], skipped: [YYYY-MM] } }` |
 | `moneyx.ai.last` | timestamp of the last AI call (30s cooldown) |
 
 ### Record
@@ -235,6 +236,8 @@ with no keyword but an amount range is valid.
 ```
 
 Recurring items also expose `confidence`, `nextDue` and `priceChange`.
+`moneyx.recurring.v1` stores per-category month confirmations; the report
+shows “本月已确认” after the user clicks 确认已付.
 Budget status is `none | ok | warn | over` (`warn` at >= 80%).
 
 ### Import formats

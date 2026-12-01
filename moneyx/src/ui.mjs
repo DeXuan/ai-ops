@@ -3,6 +3,7 @@ const LS_RECORDS = "moneyx.records.v1";
 const LS_HOLDINGS = "moneyx.holdings.v1";
 const LS_RULES = "moneyx.rules.v1";
 const LS_BUDGETS = "moneyx.budgets.v1";
+const LS_RECURRING = "moneyx.recurring.v1";
 const AI_URL = window.AI_ENDPOINT || "/ai/v1/chat/completions";
 
 const storageErrors = [];
@@ -11,6 +12,7 @@ const state = {
   holdings: load(LS_HOLDINGS, []),
   rules: load(LS_RULES, []),
   budgets: load(LS_BUDGETS, {}),
+  recurring: load(LS_RECURRING, {}),
   month: "",
   tab: "import",
   aiText: "",
@@ -297,7 +299,11 @@ function renderReport() {
                   )}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(
                     100,
                     x.current > 0 ? (x.current / Math.max(rec.total, 1)) * 100 : 0
-                  )}%;background:#6c9fe8"></div></div><span class="val">${fmt(x.current)} · 下次 ${esc(x.nextDue || "—")} · ${x.confidence || 0}%</span></div>`
+                  )}%;background:#6c9fe8"></div></div><span class="val">${fmt(x.current)} · 下次 ${esc(x.nextDue || "—")} · ${x.confidence || 0}% ${
+                    (state.recurring[x.category]?.confirmed || []).includes(month)
+                      ? '<span class="pill done">本月已确认</span>'
+                      : `<button class="btn tiny" data-confirm-rec="${esc(x.category)}" type="button">确认已付</button>`
+                  }</span></div>`
               )
               .join("")}</div>
              <p class="muted small" style="margin:10px 0 0">合计 ${fmt(rec.total)}，占本月支出 ${rec.share}%。这部分是每月先要留出来的钱。</p>`
@@ -711,10 +717,12 @@ function importRecords(text, filename = "") {
       state.holdings = (backup.holdings || []).map(normalizeHolding).filter((h) => h.name);
       state.rules = (backup.rules || []).map(normalizeRule).filter((r) => r.keyword && r.category);
       state.budgets = normalizeBudgets(backup.budgets || {});
+      state.recurring = normalizeRecurring(backup.recurring || {});
       save(LS_RECORDS, state.records);
       save(LS_HOLDINGS, state.holdings);
       save(LS_RULES, state.rules);
       save(LS_BUDGETS, state.budgets);
+      save(LS_RECURRING, state.recurring);
       state.month = listMonths(state.records)[0] || state.month;
       renderAll();
       $("#importResult").innerHTML = `已恢复 Money X-Ray 备份：<b>${state.records.length}</b> 笔账单、<b>${state.holdings.length}</b> 只基金、<b>${state.rules.length}</b> 条规则。`;
@@ -803,6 +811,7 @@ function exportRaw() {
         holdings: state.holdings,
         rules: state.rules,
         budgets: state.budgets,
+        recurring: state.recurring,
       },
       null,
       2
@@ -901,12 +910,14 @@ function bind() {
     state.holdings = [];
     state.rules = [];
     state.budgets = {};
+    state.recurring = {};
     state.aiText = "";
     state.fundAiText = "";
     localStorage.removeItem(LS_RECORDS);
     localStorage.removeItem(LS_HOLDINGS);
     localStorage.removeItem(LS_RULES);
     localStorage.removeItem(LS_BUDGETS);
+    localStorage.removeItem(LS_RECURRING);
     state.clearArmed = false;
     $("#clearAll").textContent = "清空本机数据";
     renderAll();
@@ -958,6 +969,18 @@ function bind() {
     }
     if (e.target.id === "saveBudgets") {
       saveBudgets();
+      return;
+    }
+    const confirmRec = e.target.closest("[data-confirm-rec]");
+    if (confirmRec) {
+      const category = confirmRec.dataset.confirmRec;
+      const current = state.recurring[category] || { confirmed: [], skipped: [] };
+      const set = new Set(current.confirmed || []);
+      set.has(state.month) ? set.delete(state.month) : set.add(state.month);
+      state.recurring[category] = { ...current, confirmed: [...set].sort() };
+      save(LS_RECURRING, state.recurring);
+      renderReport();
+      toast(set.has(state.month) ? "已确认本月支付" : "已撤销确认");
       return;
     }
     const del = e.target.closest("[data-del-holding]");
