@@ -90,6 +90,21 @@ test("parse Alipay-style CSV with preamble and 收/支", () => {
   assert.equal(records[0].externalId, "TX001");
 });
 
+test("closed transactions are skipped and counterparty fills remark", () => {
+  const csv = `交易时间,交易分类,交易对方,商品说明,收/支,金额,收/付款方式,交易状态
+2026-11-01,餐饮,星巴克,咖啡,支出,30,余额宝,交易成功
+2026-11-02,转账,张三,红包,支出,50,余额,交易关闭
+`;
+  const { records, skipped } = parseFinanceCsv(csv);
+  assert.equal(records.length, 1);
+  assert.equal(skipped, 1);
+  assert.equal(records[0].remark, "咖啡");
+  const noDesc = parseFinanceCsv(
+    "交易时间,交易分类,交易对方,收/支,金额,收/付款方式,交易状态\n2026-11-01,餐饮,星巴克,支出,30,余额宝,交易成功\n"
+  );
+  assert.equal(noDesc.records[0].remark, "星巴克");
+});
+
 test("parse finance CSV with Chinese headers and BOM", () => {
   const csv = "\ufeff日期,金额,收支类型,类别,账户,备注\r\n2026-11-01,88.00,支出,餐饮,微信,午饭\r\n2026-11-05,3000.00,收入,工资,招行卡,月薪\r\n";
   const { records, skipped } = parseFinanceCsv(csv);

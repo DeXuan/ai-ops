@@ -207,6 +207,7 @@ traffic data.
   "category": "餐饮",
   "account": "微信",
   "remark": "午饭",
+  "status": "交易成功",
   "importedId": "ext-TX001",
   "externalId": "TX001",
   "ruleKeyword": "星巴克"
@@ -216,7 +217,9 @@ traffic data.
 `importedId` is assigned before rules run and is the stable key for import
 deduplication. When the source exposes a transaction id (`交易号` / `交易单号` /
 `流水号`), it becomes `importedId` (`ext-…`); otherwise a content hash is used.
-`externalId` keeps the raw source id. `ruleKeyword` is optional provenance.
+`externalId` keeps the raw source id. Closed/failed transactions are dropped;
+when `商品说明` is empty, `交易对方` fills `remark`. `ruleKeyword` is optional
+provenance.
 
 ### Rule
 

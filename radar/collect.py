@@ -419,8 +419,8 @@ def detail_one(
             ],
             model=AI_MODEL,
             temperature=0.35,
-            max_tokens=900,
-            timeout=90,
+            max_tokens=700,
+            timeout=45,
             retries=0,
             response_format={"type": "json_object"},
         )
@@ -498,12 +498,21 @@ def heuristic(items: list[dict]) -> list[dict]:
     return ideas
 
 
+# ---------------------------------------------------------------- io
+def atomic_write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
 # ---------------------------------------------------------------- cache
 def save_cache(out_dir: Path, name: str, items: list[dict], today: str) -> None:
     cache = out_dir / "cache"
     cache.mkdir(parents=True, exist_ok=True)
-    (cache / f"{name}.json").write_text(
-        json.dumps({"date": today, "items": items}, ensure_ascii=False), encoding="utf-8"
+    atomic_write(
+        cache / f"{name}.json",
+        json.dumps({"date": today, "items": items}, ensure_ascii=False),
     )
 
 
@@ -537,9 +546,7 @@ def update_seen(out_dir: Path, items: list[dict], today: str, days: int = 14) ->
         seen[item["url"]] = today
     cutoff = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     seen = {k: v for k, v in seen.items() if v >= cutoff}
-    (out_dir / "seen.json").write_text(
-        json.dumps(seen, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    atomic_write(out_dir / "seen.json", json.dumps(seen, ensure_ascii=False, indent=2))
 
 
 # ---------------------------------------------------------------- feed
@@ -562,18 +569,27 @@ def build_feed(payload: dict, site_url: str) -> str:
             if x
         )
         link = f"{base}/#{html.escape(idea.get('id') or '')}"
+        detail = "\n".join(
+            [
+                idea.get("need") or "",
+                "MVP：" + "；".join(idea.get("mvp") or []),
+                "风险：" + (idea.get("risks") or ""),
+            ]
+        )
+        cdata = detail.replace("]]>", "]]]]><![CDATA[>")
         items.append(
             "<item>"
             f"<title>{title}</title>"
             f"<link>{html.escape(link)}</link>"
             f"<guid isPermaLink=\"false\">{html.escape(idea.get('id') or '')}</guid>"
             f"<description>{html.escape(desc)}</description>"
+            f"<content:encoded><![CDATA[{cdata}]]></content:encoded>"
             f"<pubDate>{pub}</pubDate>"
             "</item>"
         )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
-        '<rss version="2.0"><channel>'
+        '<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>'
         f"<title>{html.escape('AI OPS · 选题雷达')}</title>"
         f"<link>{html.escape(base + '/')}</link>"
         f"<description>{html.escape(payload.get('memo') or '每天三个 7 天能做完的机会')}</description>"
@@ -609,7 +625,7 @@ def update_index(out_dir: Path, payload: dict) -> None:
         "generated_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "dates": dates[:90],
     }
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write(path, json.dumps(data, ensure_ascii=False, indent=2))
 
 
 # ---------------------------------------------------------------- main
@@ -742,8 +758,8 @@ def main() -> int:
                     model=AI_MODEL,
                     temperature=0.35,
                     max_tokens=1800,
-                    timeout=120,
-                    retries=0,
+                    timeout=60,
+                    retries=1,
                     response_format={"type": "json_object"},
                 )
                 data2 = extract_json(raw2)
@@ -762,10 +778,25 @@ def main() -> int:
             except (LLMError, ValueError, KeyError, TypeError) as exc:
                 log("batch detail failed:", exc)
                 ideas = []
-            if len(ideas) < 2:
-                ideas = minimal_ideas(picks, items)
-                ai_stage = "select_only"
-                memo = memo or "AI 未返回可用 JSON；这是规则初筛，需人工判断。"
+            if len(ideas) < 3:
+                # Fill missing cards one by one; smaller prompts are more reliable.
+                by_evidence = {
+                    (i.get("evidence") or [{}])[0].get("url"): i for i in ideas if i.get("evidence")
+                }
+                for idx, item, reason in picks:
+                    if item["url"] in by_evidence:
+                        continue
+                    idea = detail_one(idx, item, apps, items, app_ids)
+                    if idea:
+                        ideas.append(idea)
+                        ai_count += 1
+                    else:
+                        ideas.extend(minimal_ideas([(idx, item, reason)], items))
+                if ideas:
+                    ai_stage = "full" if ai_count >= 2 else "select_only"
+                    memo = memo or "AI 批量失败，已逐个补齐；未补齐的用初筛信息。"
+                else:
+                    ai_stage = "select_only"
     if not ideas or (ai_count == 0 and previous_full and not args.no_llm):
         if previous_full and previous_full.get("date") == dt.date.today().isoformat() and not args.no_llm:
             log("today's full result already exists; keeping it")
@@ -798,11 +829,11 @@ def main() -> int:
     }
     update_seen(out_dir, items, today_key)
     text = json.dumps(payload, ensure_ascii=False, indent=2)
-    (out_dir / "latest.json").write_text(text, encoding="utf-8")
-    (out_dir / f"{today}.json").write_text(text, encoding="utf-8")
-    (out_dir / "feed.xml").write_text(
+    atomic_write(out_dir / "latest.json", text)
+    atomic_write(out_dir / f"{today}.json", text)
+    atomic_write(
+        out_dir / "feed.xml",
         build_feed(payload, os.environ.get("RADAR_SITE_URL", "http://localhost:8781/radar/")),
-        encoding="utf-8",
     )
     update_index(out_dir, payload)
     log("wrote", out_dir / "latest.json", "ideas=", len(ideas), "ai=", ai_ok)

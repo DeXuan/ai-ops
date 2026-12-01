@@ -47,6 +47,8 @@ export function normalizeType(value) {
 export function normalizeRecord(raw) {
   const r = raw || {};
   const date = normalizeDate(r.date ?? r.日期 ?? r.时间 ?? r.time);
+  const status = String(r.status ?? r.交易状态 ?? r.当前状态 ?? "").trim();
+  if (/交易关闭|已关闭|失败|已撤销|已退款/.test(status)) return null;
   let type = normalizeType(r.type ?? r.收支类型 ?? r.类型);
   const amount = Math.abs(toNumber(r.amount ?? r.金额 ?? r.money));
   if (!type && !Number.isNaN(Number(r.amount ?? r.金额))) {
@@ -60,7 +62,8 @@ export function normalizeRecord(raw) {
     amount: round2(amount),
     category: String(r.category ?? r.类别 ?? r.分类 ?? "未分类").trim() || "未分类",
     account: String(r.account ?? r.账户 ?? "").trim(),
-    remark: String(r.remark ?? r.备注 ?? r.note ?? "").trim(),
+    remark: String(r.remark ?? r.备注 ?? r.note ?? r.counterparty ?? "").trim(),
+    status,
     importedId: String(r.importedId ?? ""),
     externalId: String(r.externalId ?? ""),
     ruleKeyword: String(r.ruleKeyword ?? ""),
@@ -123,6 +126,10 @@ const HEADER_MAP = {
   "收/付款方式": "account",
   支付方式: "account",
   account: "account",
+  交易对方: "counterparty",
+  对方户名: "counterparty",
+  交易状态: "status",
+  当前状态: "status",
   externalId: "externalId",
   交易号: "externalId",
   交易订单号: "externalId",

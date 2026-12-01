@@ -6,7 +6,9 @@
   history, state-change alerts, configurable slow threshold.
 - Money X-Ray: recurring payment confirmation per month, included in backup.
 - Radar: HN top-comment excerpts for the three selected candidates, shown as
-  community evidence and passed to the LLM.
+  community evidence and passed to the LLM; atomic cache/seen/index writes;
+  richer RSS `content:encoded`; per-item AI fill after a failed batch.
+- Money X-Ray: filter `交易关闭/失败` rows, use `交易对方` as remark fallback.
 
 ## 0.2.0 — 2026-12-01
 
