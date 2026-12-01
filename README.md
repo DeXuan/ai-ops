@@ -145,7 +145,8 @@ CI 在 GitHub Actions 上跑 Python/Node 单测和构建；浏览器测试本地
 ```bash
 bash scripts/deploy.sh              # 构建 + 上传
 bash scripts/deploy.sh --build-only # 只构建
-bash scripts/install_cron.sh        # 安装雷达/驾驶舱定时任务
+bash scripts/install_cron.sh        # 安装雷达/驾驶舱/健康探测定时任务
+# 生产建议：CRON_USER=aiops，并只授予日志和 apps.json 的读权限
 ```
 
 `deploy.sh` 会把静态文件放到 `$WEB_ROOT/{radar,moneyx,cockpit}`，采集器放到
@@ -161,6 +162,7 @@ bash scripts/check_cockpit_auth.sh https://example.com/web/cockpit/ user pass
 ```
 
 脚本会检查页面和 `data/latest.json` 未登录必须 401、登录后 200。
+全站安全头模板见 [deploy/nginx-security-headers.conf](deploy/nginx-security-headers.conf)。
 
 ### AI 网关安全
 

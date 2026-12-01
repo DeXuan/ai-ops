@@ -7,7 +7,8 @@
 - **Money X-Ray**: Alipay/WeChat CSV headers and preamble, amount-range rules,
   recurring `next_due`/confidence, 80% budget warnings, backup restore confirm.
 - **Cockpit**: weekly health probes (`probe.py`), health dots/detail, CSP and
-  frame headers in the example nginx snippet, sticky/mobile table fixes.
+  frame headers in the example nginx snippets, sticky header/first column,
+  mobile column hiding, debounced search.
 - **Tooling**: stricter build asset guard, content-equal `--check`, broader
   release check, shared LLM tests, CI probe tests.
 

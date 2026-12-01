@@ -25,6 +25,8 @@ exposure.
 
 - Put the cockpit behind Basic Auth (see `deploy/nginx-cockpit.conf`) and
   verify with `scripts/check_cockpit_auth.sh`. Use HTTPS.
+- Apply `deploy/nginx-security-headers.conf` (CSP, frame denial, nosniff) and
+  run collectors as a dedicated `CRON_USER` with only the needed read access.
 - The AI endpoint is shared; keep its own rate limit, authentication, model
   allowlist and request-size/`max_tokens` caps. `limit_req` is not auth.
 - Do not commit `.env.local`, credentials, nginx configs, logs or screenshots

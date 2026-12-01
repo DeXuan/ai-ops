@@ -112,6 +112,7 @@ await page.getByRole("tab", { name: /零访问/ }).click();
 assert.equal(await page.locator("#appTable tbody tr").count(), 1, "zero filter");
 await page.getByRole("tab", { name: /全部/ }).click();
 await page.locator("#search").fill("agora");
+await page.waitForTimeout(180);
 assert.equal(await page.locator("#appTable tbody tr").count(), 1, "cockpit search");
 await page.locator("#search").fill("");
 await page.screenshot({ path: "tests/cockpit-desktop.png", fullPage: true });

@@ -472,9 +472,11 @@ function bind() {
     renderTabs();
     renderTable();
   });
+  let searchTimer = null;
   $("#search").addEventListener("input", (e) => {
     state.query = e.target.value;
-    renderTable();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderTable, 120);
   });
   $("#appTable").addEventListener("click", (e) => {
     const detail = e.target.closest("[data-detail]");
