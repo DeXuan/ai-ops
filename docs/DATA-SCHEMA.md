@@ -30,6 +30,7 @@ fields; producers should not remove fields without bumping the version.
       "one_liner": "一句话",
       "need": "谁在什么场景反复遇到什么麻烦",
       "evidence": [{ "source": "HN", "title": "...", "url": "https://..." }],
+      "community": ["HN 顶层评论摘录"],
       "why_now": "...",
       "fit": "...",
       "duplicate_of": null,

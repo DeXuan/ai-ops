@@ -34,6 +34,7 @@ assert.match(await page.locator("#list .card").first().innerText(), /历史示�
 await page.locator("#dateSelect").selectOption("");
 await page.waitForFunction(() => document.querySelector("#hero")?.innerText.includes("本周只做一个"));
 assert.match(await page.locator("#list .card").first().innerText(), /巡检犬/);
+assert.match(await page.locator("#list .card").nth(1).innerText(), /社区讨论/);
 
 await page.locator("#list .card").first().locator('[data-act="do"]').click();
 const decisions = await page.evaluate(() => JSON.parse(localStorage.getItem("radar.decisions.v1") || "{}"));

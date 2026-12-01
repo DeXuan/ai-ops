@@ -292,6 +292,13 @@ function cardHtml(idea, index) {
       <div class="block"><h3>为什么现在</h3><p>${esc(idea.why_now)}</p></div>
       <div class="block"><h3>与我的资产</h3><p>${esc(idea.fit)}</p></div>
       <div class="block"><h3>证据</h3><div class="evidence">${evidence}</div></div>
+      ${
+        (idea.community || []).length
+          ? `<div class="block"><h3>社区讨论</h3><div class="community">${(idea.community || [])
+              .map((x) => `<p>${esc(x)}</p>`)
+              .join("")}</div></div>`
+          : ""
+      }
       <div class="block"><h3>7 天 MVP</h3><ol class="mvp">${mvp}</ol></div>
       <div class="block"><h3>风险</h3><p class="risk">${esc(idea.risks)}</p></div>
     </div>

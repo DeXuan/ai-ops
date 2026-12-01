@@ -99,6 +99,27 @@ def collect_hn(limit: int = 25) -> list[dict]:
     return out
 
 
+def hn_item_id(url: str) -> str:
+    match = re.search(r"item\?id=(\d+)", url or "")
+    return match.group(1) if match else ""
+
+
+def fetch_hn_comments(item_id: str, limit: int = 3) -> list[str]:
+    try:
+        data = json.loads(fetch(f"https://hn.algolia.com/api/v1/items/{item_id}", timeout=15))
+    except Exception as exc:  # noqa: BLE001
+        log("HN comments failed:", item_id, exc)
+        return []
+    out: list[str] = []
+    for child in data.get("children") or []:
+        text = strip_html(child.get("text") or "")
+        if text:
+            out.append(clip(text, 220))
+        if len(out) >= limit:
+            break
+    return out
+
+
 def collect_github() -> list[dict]:
     page = ""
     for attempt in range(2):
@@ -215,6 +236,7 @@ def build_detail_prompt(picked: list[tuple[int, dict, str]], apps: list[dict]) -
             "title": clip(item["title"], 120),
             "summary": clip(item["summary"], 260),
             "heat": item["score"] + item["comments"] * 2,
+            "community": item.get("community") or [],
             "why_picked": reason,
         }
         for idx, item, reason in picked
@@ -274,6 +296,12 @@ def normalize(ideas: list[dict], items: list[dict], app_ids: set[str]) -> list[d
                 )
         if not ev:
             continue
+        ev_urls = {e["url"] for e in ev}
+        community = []
+        for item in items:
+            if item["url"] in ev_urls:
+                community.extend(item.get("community") or [])
+        community = community[:3]
         scores = idea.get("scores") or {}
         s = {k: max(0, min(10, int(scores.get(k) or 0))) for k in ("need", "fit", "feasible", "distribution")}
         total = round(
@@ -288,6 +316,7 @@ def normalize(ideas: list[dict], items: list[dict], app_ids: set[str]) -> list[d
                 "one_liner": clip(idea.get("one_liner") or "", 160),
                 "need": clip(idea.get("need") or "", 300),
                 "evidence": ev,
+                "community": community,
                 "why_now": clip(idea.get("why_now") or "", 240),
                 "fit": clip(idea.get("fit") or "", 240),
                 "duplicate_of": dup if dup in app_ids else None,
@@ -367,6 +396,7 @@ def build_one_prompt(idx: int, item: dict, apps: list[dict]) -> str:
                 "source": item["source"],
                 "title": clip(item["title"], 120),
                 "summary": clip(item["summary"], 300),
+                "community": item.get("community") or [],
             },
             ensure_ascii=False,
         )
@@ -415,6 +445,7 @@ def minimal_ideas(picked: list[tuple[int, dict, str]], items: list[dict]) -> lis
                 "one_liner": reason or "AI 初筛候选；完整分析未生成",
                 "need": clip(item["summary"] or "需人工读原文确认需求", 300),
                 "evidence": [{"source": item["source"], "title": item["title"], "url": item["url"]}],
+                "community": item.get("community") or [],
                 "why_now": "AI 初筛选中；完整判断未生成",
                 "fit": "未评估",
                 "duplicate_of": None,
@@ -590,6 +621,7 @@ def main() -> int:
     ap.add_argument("--no-llm", action="store_true")
     ap.add_argument("--skip-if-full", action="store_true", help="if today's latest.json is a full AI run, exit")
     ap.add_argument("--no-dedup", action="store_true", help="disable cross-day URL dedup")
+    ap.add_argument("--no-comments", action="store_true", help="skip HN top-comment excerpts")
     args = ap.parse_args()
 
     if args.skip_if_full:
@@ -693,6 +725,12 @@ def main() -> int:
     ideas: list[dict] = []
     if not args.no_llm:
         picks = preselect(items)
+        if not args.no_comments:
+            for _idx, item, _reason in picks:
+                if item["source"] == "HN":
+                    oid = hn_item_id(item["url"])
+                    if oid:
+                        item["community"] = fetch_hn_comments(oid)
         log("preselected:", [p[0] for p in picks])
         if picks:
             try:

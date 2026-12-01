@@ -7,7 +7,18 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from collect import preselect, minimal_ideas, build_one_prompt, load_seen, update_seen, save_cache, load_cache, main  # noqa: E402
+from collect import (  # noqa: E402
+    preselect,
+    minimal_ideas,
+    build_one_prompt,
+    build_detail_prompt,
+    hn_item_id,
+    load_seen,
+    update_seen,
+    save_cache,
+    load_cache,
+    main,
+)
 
 
 def item(source, title, kind="story", score=0, comments=0, summary=""):
@@ -71,6 +82,29 @@ class MainFlowTest(unittest.TestCase):
             self.assertEqual(len(data["ideas"]), 3)
             self.assertTrue((Path(tmp) / "seen.json").exists())
             self.assertTrue((Path(tmp) / "feed.xml").exists())
+
+
+class CommentPromptTest(unittest.TestCase):
+    def test_hn_item_id(self):
+        self.assertEqual(hn_item_id("https://news.ycombinator.com/item?id=123"), "123")
+        self.assertEqual(hn_item_id("https://example.com/x"), "")
+        self.assertEqual(hn_item_id(""), "")
+
+    def test_community_is_in_prompts(self):
+        item = {
+            "source": "HN",
+            "title": "Ask HN: receipts",
+            "summary": "pain",
+            "url": "https://news.ycombinator.com/item?id=1",
+            "score": 10,
+            "comments": 5,
+            "community": ["comment one", "comment two"],
+        }
+        picks = [(0, item, "reason")]
+        batch = build_detail_prompt(picks, [])
+        single = build_one_prompt(0, item, [])
+        self.assertIn("comment one", batch)
+        self.assertIn("comment one", single)
 
 
 class CacheTest(unittest.TestCase):
