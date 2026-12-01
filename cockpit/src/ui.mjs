@@ -1,5 +1,5 @@
 // UI for the portfolio cockpit. Expects core.mjs to be inlined above.
-const AI_URL = window.AI_ENDPOINT || "/ai/v1/chat/completions";
+const AI_URL = window.AI_ENDPOINT || "/web-ai/v1/chat/completions";
 
 const state = {
   data: null,

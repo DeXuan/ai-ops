@@ -1,0 +1,22 @@
+[Unit]
+Description=AI OPS guarded AI endpoint
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aiops
+Group=aiops
+EnvironmentFile=/etc/ai-ops/ai-guard.env
+ExecStart=/usr/bin/python3 /opt/aihot-v2/ai-ops/shared/ai_guard.py --port 9021
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

@@ -6,6 +6,7 @@ cd "$ROOT"
 
 python -m compileall -q shared radar cockpit scripts
 python -m unittest shared/tests/test_llm.py
+python -m unittest shared/tests/test_ai_guard.py
 python -m unittest radar/tests/test_collect.py
 python -m unittest cockpit/tests/test_collect.py
 python -m unittest cockpit/tests/test_probe.py

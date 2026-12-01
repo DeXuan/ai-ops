@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — 2026-12-01
+
+- AI guard service: separate `/web-ai/v1/` endpoint with model allowlist,
+  `max_tokens`/body/message caps and per-IP rate limiting.
+
 ## 0.3.0 — 2026-12-01
 
 - Money X-Ray rules: multi-condition engine (`all`/`any`, text/amount/type

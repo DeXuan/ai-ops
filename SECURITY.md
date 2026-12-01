@@ -29,6 +29,9 @@ exposure.
   run collectors as a dedicated `CRON_USER` with only the needed read access.
 - The AI endpoint is shared; keep its own rate limit, authentication, model
   allowlist and request-size/`max_tokens` caps. `limit_req` is not auth.
+- The browser apps use `/web-ai/v1/` served by `shared/ai_guard.py` (model
+  allowlist, token/body/message caps, per-IP rate limit). The shared `/ai/v1/`
+  still needs auth/quota at the gateway.
 - Do not commit `.env.local`, credentials, nginx configs, logs or screenshots
   containing real traffic.
 

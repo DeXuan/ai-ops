@@ -121,8 +121,10 @@ AI_HOST=localhost
 - `AI_BASE_URL` / `AI_HOST`：采集器调用的 OpenAI 兼容端点。默认指向本机
   `http://127.0.0.1:3000/v1`，按你的代理/网关修改。
 - TLS 默认校验。仅当端点在本机回环且使用自签证书时，才设置 `AI_INSECURE=1`。
-- 浏览器端 AI 默认走同源 `/ai/v1/chat/completions`；也可在页面加载前设置
-  `window.AI_ENDPOINT = "https://your-gateway/v1/chat/completions"`。
+- 浏览器端 AI 默认走同源 `/web-ai/v1/chat/completions`（守卫代理）；
+  也可在页面加载前设置 `window.AI_ENDPOINT` 指向自己的网关。
+- `shared/ai_guard.py` 是独立守卫：模型白名单、`max_tokens`/请求体/消息长度上限、
+  每 IP 每分钟限流；通过 `deploy/nginx-ai-apps.conf` 暴露 `/web-ai/v1/`。
 - `--apps`：应用清单 JSON，至少包含 `{"apps":[{"id","title","category","path"}]}`。
 - `--portal-home` / `--portal-catalog`：用于统计入链的门户 HTML。
 
@@ -167,9 +169,10 @@ bash scripts/check_cockpit_auth.sh https://example.com/web/cockpit/ user pass
 
 ### AI 网关安全
 
-浏览器端的 AI 按钮依赖同源 `/ai/v1/`。不要把无鉴权的 LLM 代理直接暴露在公网：
-至少加认证/短时令牌、按 IP 的配额、模型白名单、请求体与 `max_tokens` 上限；
-`limit_req` 只能限速，不能替代鉴权。示例 cron：
+浏览器端默认走 `/web-ai/v1/`，由 `shared/ai_guard.py` 限制模型（默认
+`gpt-4o-mini`）、`max_tokens`、请求体/消息长度和每 IP 速率。共享 `/ai/v1/`
+本身仍未加认证；不要把无鉴权的 LLM 代理直接暴露在公网，建议在守卫之前再加
+认证/短时令牌。`limit_req` 只能限速，不能替代鉴权。示例 cron：
 
 ```cron
 0 8 * * *  flock -n /tmp/radar.lock timeout 420 python3 $OPS/radar/collect.py --skip-if-full --apps $WEB/data/apps.json --out $WEB/radar/data

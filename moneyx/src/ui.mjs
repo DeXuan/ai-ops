@@ -4,7 +4,7 @@ const LS_HOLDINGS = "moneyx.holdings.v1";
 const LS_RULES = "moneyx.rules.v1";
 const LS_BUDGETS = "moneyx.budgets.v1";
 const LS_RECURRING = "moneyx.recurring.v1";
-const AI_URL = window.AI_ENDPOINT || "/ai/v1/chat/completions";
+const AI_URL = window.AI_ENDPOINT || "/web-ai/v1/chat/completions";
 
 const storageErrors = [];
 const state = {
