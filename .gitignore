@@ -4,4 +4,5 @@ __pycache__/
 node_modules/
 tests/*.png
 *.log
+!cockpit/tests/fixtures/logs/access.log
 .DS_Store
