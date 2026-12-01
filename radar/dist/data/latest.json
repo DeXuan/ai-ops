@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-01",
+  "generated_at": "2026-12-01T08:02:11+08:00",
+  "ai_generated": true,
+  "model": "deepseek-v4-pro",
+  "memo": "别再做人生活审计仪了，去做能替你跑腿的东西。",
+  "source_counts": {
+    "HN": 24,
+    "GitHub": 25,
+    "ProductHunt": 20
+  },
+  "item_count": 69,
+  "top_item": "Show HN: A CLI that turns receipts into a local ledger",
+  "ideas": [
+    {
+      "id": "2026-12-01-1",
+      "title": "票据夹 · RECEIPT INBOX",
+      "one_liner": "把散落在微信、邮箱、相册里的发票，自动收进一个可报销的本地账本",
+      "need": "每次报销前要翻三个月聊天记录和邮箱找发票，重复、易漏、无法按项目归集。",
+      "evidence": [
+        {
+          "source": "HN",
+          "title": "Show HN: A CLI that turns receipts into a local ledger",
+          "url": "https://news.ycombinator.com/item?id=1"
+        },
+        {
+          "source": "ProductHunt",
+          "title": "Receipts AI — expense capture for freelancers",
+          "url": "https://www.producthunt.com/posts/receipts-ai"
+        }
+      ],
+      "why_now": "视觉模型 OCR 成本已经低到可以每张发票跑两次；本地优先的存储方案成熟。",
+      "fit": "复用「钱的 X 光」的导入与分类层；不同于 LEDGER（手动记账），它解决的是票据入口。",
+      "duplicate_of": null,
+      "mvp": [
+        "拍一张发票 → 本地 OCR 抽金额/日期/抬头",
+        "按项目归集并生成报销单",
+        "导出 CSV 给财务"
+      ],
+      "scores": {
+        "need": 9,
+        "fit": 8,
+        "feasible": 7,
+        "distribution": 6
+      },
+      "total": 77.5,
+      "risks": "OCR 对褶皱发票识别不稳，第一批用户会被错误率劝退。",
+      "tags": [
+        "工具",
+        "财务"
+      ]
+    },
+    {
+      "id": "2026-12-01-2",
+      "title": "巡检犬 · SITE WATCHDOG",
+      "one_liner": "每天替你看一遍 74 个应用的存活、证书、死链和零访问页面",
+      "need": "站点应用太多，靠人记不住哪个证书快过期、哪个页面半年没人打开。",
+      "evidence": [
+        {
+          "source": "GitHub",
+          "title": "louislam/uptime-kuma",
+          "url": "https://github.com/louislam/uptime-kuma"
+        }
+      ],
+      "why_now": "你的站点已经有 nginx 日志和 systemd，差一个每天汇总的巡检报告。",
+      "fit": "直接复用站点驾驶舱的日志解析；不同于 STATUS（人生状态），它只看线上资产。",
+      "duplicate_of": null,
+      "mvp": [
+        "解析 nginx 日志与应用清单",
+        "每天生成 5 条异常",
+        "推送到邮箱/企微"
+      ],
+      "scores": {
+        "need": 8,
+        "fit": 9,
+        "feasible": 9,
+        "distribution": 5
+      },
+      "total": 79,
+      "risks": "没有告警渠道，报告没人看。",
+      "tags": [
+        "工具",
+        "自动化"
+      ]
+    },
+    {
+      "id": "2026-12-01-3",
+      "title": "预算教练 · BUDGET COACH",
+      "one_liner": "每月只盯一个最容易超支的类别，超了就提醒",
+      "need": "预算设了但没人看，月底才发现超支。",
+      "evidence": [
+        {
+          "source": "HN",
+          "title": "Ask HN: How do you actually stick to a budget?",
+          "url": "https://news.ycombinator.com/item?id=3"
+        }
+      ],
+      "why_now": "现有预算工具都做成报表，缺少主动干预。",
+      "fit": "与 LEDGER 功能重叠，属于同一套记账数据的换皮视图。",
+      "duplicate_of": "ledger",
+      "mvp": [
+        "选一个类别",
+        "每周对比预算",
+        "超支发提醒"
+      ],
+      "scores": {
+        "need": 6,
+        "fit": 4,
+        "feasible": 8,
+        "distribution": 4
+      },
+      "total": 55,
+      "risks": "用户不会为了一个提醒再装一个应用。",
+      "tags": [
+        "财务"
+      ]
+    }
+  ],
+  "rejected": [
+    {
+      "title": "又一个 AI 日记",
+      "reason": "已有 STRATA / 星绪，重复"
+    }
+  ],
+  "source_status": {
+    "HN": {
+      "ok": true,
+      "count": 24
+    },
+    "GitHub": {
+      "ok": true,
+      "count": 25
+    },
+    "ProductHunt": {
+      "ok": true,
+      "count": 20
+    }
+  },
+  "dedup_skipped": 4
+}

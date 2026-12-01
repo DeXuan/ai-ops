@@ -1,0 +1,387 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-12-01T12:00:00+08:00",
+  "window_days": 30,
+  "log_files": [
+    "access.log"
+  ],
+  "lines_scanned": 14,
+  "lines_in_window": 13,
+  "totals": {
+    "requests_30d": 12,
+    "requests_7d": 10,
+    "unique_30d": 12,
+    "unique_7d": 10,
+    "apps_total": 4,
+    "apps_active": 3,
+    "apps_zero": 1,
+    "apps_low": 2,
+    "apps_orphan": 0,
+    "apps_catalog_only": 1,
+    "apps_hidden": 0,
+    "apps_linked": 4,
+    "inbound_links": 6
+  },
+  "trend_dates": [
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-21",
+    "2026-11-22",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29",
+    "2026-11-30",
+    "2026-12-01"
+  ],
+  "portal_files": [
+    "cockpit\\tests\\fixtures\\portal.html",
+    "cockpit\\tests\\fixtures\\catalog.html"
+  ],
+  "portal_home": "cockpit/tests/fixtures/portal.html",
+  "portal_catalog": "cockpit/tests/fixtures/catalog.html",
+  "portal": {
+    "requests_30d": 1,
+    "requests_7d": 1,
+    "unique_30d": 1,
+    "unique_7d": 1
+  },
+  "apps": [
+    {
+      "id": "agora",
+      "title": "AGORA · 论",
+      "category": "决策与财务",
+      "path": "/web/agora/",
+      "requests_30d": 6,
+      "requests_7d": 6,
+      "requests_prev7": 0,
+      "delta_7d": null,
+      "inbound_links": 3,
+      "home_inbound": 2,
+      "catalog_inbound": 1,
+      "action": "active",
+      "unique_30d": 6,
+      "unique_7d": 6,
+      "unique_prev7": 0,
+      "trend_14d": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        4,
+        0
+      ],
+      "errors_30d": 1,
+      "errors_7d": 1,
+      "bytes_30d": 5680,
+      "bot_share": 16.7,
+      "last_seen": "2026-11-30T12:01:00+08:00",
+      "referers": {
+        "internal": 1,
+        "direct": 5
+      },
+      "top_external": [],
+      "status": "active"
+    },
+    {
+      "id": "ledger",
+      "title": "总账 · LEDGER",
+      "category": "决策与财务",
+      "path": "/web/ledger/",
+      "requests_30d": 3,
+      "requests_7d": 1,
+      "requests_prev7": 2,
+      "delta_7d": -50.0,
+      "inbound_links": 1,
+      "home_inbound": 1,
+      "catalog_inbound": 0,
+      "action": "low",
+      "unique_30d": 3,
+      "unique_7d": 1,
+      "unique_prev7": 2,
+      "trend_14d": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "errors_30d": 0,
+      "errors_7d": 0,
+      "bytes_30d": 2700,
+      "bot_share": 0.0,
+      "last_seen": "2026-11-28T09:00:00+08:00",
+      "referers": {
+        "external": 1,
+        "direct": 2
+      },
+      "top_external": [
+        "www.google.com"
+      ],
+      "status": "low"
+    },
+    {
+      "id": "metro3d",
+      "title": "地铁 3D",
+      "category": "可视化",
+      "path": "/web/metro3d/",
+      "requests_30d": 1,
+      "requests_7d": 1,
+      "requests_prev7": 0,
+      "delta_7d": null,
+      "inbound_links": 1,
+      "home_inbound": 0,
+      "catalog_inbound": 1,
+      "action": "low",
+      "unique_30d": 1,
+      "unique_7d": 1,
+      "unique_prev7": 0,
+      "trend_14d": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "errors_30d": 0,
+      "errors_7d": 0,
+      "bytes_30d": 700,
+      "bot_share": 0.0,
+      "last_seen": "2026-11-29T12:02:00+08:00",
+      "referers": {
+        "direct": 1
+      },
+      "top_external": [],
+      "status": "low"
+    },
+    {
+      "id": "zero-app",
+      "title": "零访问应用",
+      "category": "实验",
+      "path": "/web/zero-app/",
+      "requests_30d": 0,
+      "requests_7d": 0,
+      "requests_prev7": 0,
+      "delta_7d": null,
+      "inbound_links": 1,
+      "home_inbound": 0,
+      "catalog_inbound": 1,
+      "action": "catalog_only",
+      "unique_30d": 0,
+      "unique_7d": 0,
+      "unique_prev7": 0,
+      "trend_14d": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "errors_30d": 0,
+      "errors_7d": 0,
+      "bytes_30d": 0,
+      "bot_share": 0,
+      "last_seen": "",
+      "referers": {},
+      "top_external": [],
+      "status": "zero"
+    }
+  ],
+  "unknown": [
+    {
+      "id": "newthing",
+      "requests_30d": 1
+    }
+  ],
+  "daily": [
+    {
+      "date": "2026-11-02",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-03",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-04",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-05",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-06",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-07",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-08",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-09",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-10",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-11",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-12",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-13",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-14",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-15",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-16",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-17",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-18",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-19",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-20",
+      "requests": 1,
+      "unique": 1
+    },
+    {
+      "date": "2026-11-21",
+      "requests": 1,
+      "unique": 1
+    },
+    {
+      "date": "2026-11-22",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-23",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-24",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-25",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-26",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-27",
+      "requests": 0,
+      "unique": 0
+    },
+    {
+      "date": "2026-11-28",
+      "requests": 1,
+      "unique": 1
+    },
+    {
+      "date": "2026-11-29",
+      "requests": 4,
+      "unique": 4
+    },
+    {
+      "date": "2026-11-30",
+      "requests": 4,
+      "unique": 4
+    },
+    {
+      "date": "2026-12-01",
+      "requests": 1,
+      "unique": 1
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "total": 4,
+  "apps": [
+    { "id": "agora", "title": "AGORA · 论", "category": "决策与财务", "path": "/web/agora/" },
+    { "id": "ledger", "title": "总账 · LEDGER", "category": "决策与财务", "path": "/web/ledger/" },
+    { "id": "zero-app", "title": "零访问应用", "category": "实验", "path": "/web/zero-app/" },
+    { "id": "metro3d", "title": "地铁 3D", "category": "可视化", "path": "/web/metro3d/" }
+  ]
+}

@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile Python
+        run: python -m compileall -q shared radar cockpit scripts
+      - name: Python collector tests
+        run: |
+          python -m unittest radar/tests/test_collect.py
+          python -m unittest cockpit/tests/test_collect.py
+      - name: Node tests
+        run: |
+          node --test radar/tests/core.test.mjs
+          node --test moneyx/tests/core.test.mjs
+          node --test cockpit/tests/core.test.mjs
+      - name: Build single-file apps
+        run: |
+          python scripts/build_app.py radar
+          python scripts/build_app.py moneyx
+          python scripts/build_app.py cockpit

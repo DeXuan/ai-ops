@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>选题雷达 · IDEA RADAR</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <span class="pulse" aria-hidden="true"></span>
+      <div>
+        <h1>选题雷达</h1>
+        <p class="sub">IDEA RADAR · 每天只找三个能做完的机会</p>
+      </div>
+    </div>
+    <div class="meta" id="meta" aria-live="polite"></div>
+  </header>
+
+  <main>
+    <section id="hero" class="hero"></section>
+
+    <section class="toolbar" aria-label="筛选">
+      <select id="dateSelect" class="date-select" aria-label="选择日期"></select>
+      <select id="tagFilter" class="date-select" aria-label="按标签筛选"></select>
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <label class="search">
+        <span aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="搜索需求 / 标题 / 匹配度" autocomplete="off" aria-label="搜索候选">
+      </label>
+      <button id="export" class="btn ghost" type="button">导出决策</button>
+      <button id="reload" class="btn ghost" type="button" title="重新读取数据" aria-label="重新读取数据">↻</button>
+    </section>
+
+    <section id="list" class="list" aria-live="polite"></section>
+    <section id="empty" class="empty" hidden></section>
+  </main>
+
+  <footer class="foot">
+    <span>数据 = HN · GitHub Trending · Product Hunt</span>
+    <span>决策只存本机 localStorage</span>
+    <span id="selftest" class="selftest"></span>
+  </footer>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h2 id="modal-title">记录决策</h2>
+      <button class="icon" data-close type="button" aria-label="关闭">✕</button>
+    </div>
+    <p id="modal-idea" class="modal-idea"></p>
+    <div class="reasons" id="reasons"></div>
+    <label class="field">
+      <span>备注（可选）</span>
+      <textarea id="note" rows="3" placeholder="为什么做 / 为什么不做"></textarea>
+    </label>
+    <div class="modal-actions">
+      <button class="btn ghost" id="clear" type="button">清除决策</button>
+      <button class="btn primary" id="save" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/*__CORE__*/
+/*__UI__*/
+</script>
+</body>
+</html>

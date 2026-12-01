@@ -1,0 +1,206 @@
+# Data schemas
+
+All generated JSON uses `schema_version: 2`. Consumers should ignore unknown
+fields; producers should not remove fields without bumping the version.
+
+## Radar
+
+### `radar/data/latest.json`
+
+```json
+{
+  "schema_version": 2,
+  "date": "2026-12-01",
+  "generated_at": "2026-12-01T08:02:11+08:00",
+  "ai_generated": true,
+  "ai_stage": "full",
+  "model": "gpt-4o-mini",
+  "memo": "一句忠告",
+  "source_counts": { "HN": 12, "GitHub": 6, "ProductHunt": 6 },
+  "source_status": {
+    "HN": { "ok": true, "count": 12 },
+    "GitHub": { "ok": false, "count": 6, "stale": true, "error": "..." }
+  },
+  "item_count": 24,
+  "dedup_skipped": 4,
+  "ideas": [
+    {
+      "id": "2026-12-01-1",
+      "title": "中文名 · ENGLISH",
+      "one_liner": "一句话",
+      "need": "谁在什么场景反复遇到什么麻烦",
+      "evidence": [{ "source": "HN", "title": "...", "url": "https://..." }],
+      "why_now": "...",
+      "fit": "...",
+      "duplicate_of": null,
+      "mvp": ["步骤 1", "步骤 2", "步骤 3"],
+      "scores": { "need": 9, "fit": 8, "feasible": 7, "distribution": 6 },
+      "total": 77.5,
+      "tags": ["工具", "财务"],
+      "risks": "..."
+    }
+  ],
+  "rejected": [{ "title": "...", "reason": "..." }],
+  "top_item": "..."
+}
+```
+
+`ai_stage`:
+
+- `full`: AI wrote all cards.
+- `select_only`: AI failed; cards are deterministic shortlist cards.
+- `heuristic`: no AI; hottest items only.
+
+### `radar/data/index.json`
+
+```json
+{
+  "generated_at": "...",
+  "dates": [
+    { "date": "2026-12-01", "generated_at": "...", "ai_stage": "full", "ideas": 3, "titles": ["..."] }
+  ]
+}
+```
+
+### `radar/data/seen.json`
+
+`{ "https://example.com/story": "2026-12-01" }` — URL to last-seen date.
+Entries older than 14 days are pruned.
+
+### `radar/data/cache/<source>.json`
+
+```json
+{ "date": "2026-12-01", "items": [/* raw source items */] }
+```
+
+## Cockpit
+
+### `cockpit/data/latest.json`
+
+```json
+{
+  "schema_version": 2,
+  "generated_at": "2026-12-01T12:00:00+08:00",
+  "window_days": 30,
+  "log_files": ["access.log"],
+  "lines_scanned": 12000,
+  "lines_in_window": 11000,
+  "totals": {
+    "requests_30d": 12000,
+    "requests_7d": 7000,
+    "unique_30d": 1500,
+    "unique_7d": 900,
+    "apps_total": 40,
+    "apps_active": 3,
+    "apps_zero": 37,
+    "apps_low": 4,
+    "apps_orphan": 2,
+    "apps_catalog_only": 10,
+    "apps_hidden": 25,
+    "apps_linked": 38,
+    "inbound_links": 120
+  },
+  "portal": { "requests_30d": 4000, "requests_7d": 2200, "unique_30d": 1200, "unique_7d": 650 },
+  "apps": [
+    {
+      "id": "demo-app",
+      "title": "示例应用",
+      "category": "决策与财务",
+      "path": "/web/demo-app/",
+      "requests_30d": 0,
+      "requests_7d": 0,
+      "requests_prev7": 0,
+      "delta_7d": null,
+      "inbound_links": 3,
+      "home_inbound": 2,
+      "catalog_inbound": 1,
+      "action": "hidden",
+      "unique_30d": 0,
+      "unique_7d": 0,
+      "unique_prev7": 0,
+      "trend_14d": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "errors_30d": 0,
+      "errors_7d": 0,
+      "bytes_30d": 0,
+      "bot_share": 0,
+      "status": "zero",
+      "last_seen": "",
+      "referers": { "internal": 0, "external": 0, "direct": 0 },
+      "top_external": []
+    }
+  ],
+  "unknown": [{ "id": "unknown-app", "requests_30d": 21 }],
+  "daily": [{ "date": "2026-11-02", "requests": 0, "unique": 0 }],
+  "trend_dates": ["2026-11-18", "..."],
+  "portal_home": "/var/www/ai-ops/index.html",
+  "portal_catalog": "/var/www/ai-ops/apps-all.html"
+}
+```
+
+`action`:
+
+- `orphan`: zero traffic, no inbound link.
+- `catalog_only`: zero traffic, only linked from the catalog.
+- `hidden`: zero traffic, linked from the homepage.
+- `low`: fewer than 5 requests or fewer than 2 unique IPs.
+- `active`: everything else.
+
+## Money X-Ray (browser `localStorage`)
+
+| Key | Value |
+|---|---|
+| `moneyx.records.v1` | `Record[]` |
+| `moneyx.holdings.v1` | `Holding[]` |
+| `moneyx.rules.v1` | `Rule[]` |
+| `moneyx.budgets.v1` | `{ [YYYY-MM]: { [category]: number } }` |
+| `moneyx.ai.last` | timestamp of the last AI call (30s cooldown) |
+
+### Record
+
+```json
+{
+  "id": "2026-11-01-expense-100-餐饮",
+  "date": "2026-11-01",
+  "type": "expense",
+  "amount": 100,
+  "category": "餐饮",
+  "account": "微信",
+  "remark": "午饭",
+  "importedId": "2026-11-01|expense|100.00|餐饮|午饭",
+  "ruleKeyword": "星巴克"
+}
+```
+
+`importedId` is assigned before rules run and is the stable key for import
+deduplication. `ruleKeyword` is optional provenance.
+
+### Rule
+
+```json
+{ "id": "rule-...", "keyword": "星巴克", "category": "咖啡", "account": "微信", "type": "expense" }
+```
+
+Rules are evaluated in order; first match wins; empty `type` matches both
+income and expense.
+
+### Holding
+
+```json
+{ "code": "110011", "name": "基金名", "amount": 60000, "cost": 55000,
+  "currentValue": 62000, "theme": "主动权益", "feeRate": 1.5 }
+```
+
+### Import formats
+
+- Finance JSON: an array, or `{ "records": [...] }` (compatible with
+  fin-tracker backups).
+- Finance CSV: `日期,金额,收支类型,类别,账户,备注` (UTF-8 BOM ok).
+- Holdings CSV: `代码,名称,金额,成本,当前市值,主题,费率`.
+- Money X-Ray backup: `{ "app": "moneyx", "schema_version": 2, "records": [...],
+  "holdings": [...], "rules": [...], "budgets": {...} }`.
+
+## Versioning
+
+- `schema_version` is present on generated JSON and Money X-Ray backups.
+- Additive fields do not require a version bump.
+- Renaming/removing a field requires a bump and a UI fallback.

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>站点驾驶舱 · PORTFOLIO COCKPIT</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">▦</div>
+      <div>
+        <h1>站点驾驶舱</h1>
+        <p class="sub">PORTFOLIO COCKPIT · 谁在活、谁该退、谁缺入口</p>
+      </div>
+    </div>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="toolbar">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索应用 / 分类" autocomplete="off" aria-label="搜索应用或分类"></label>
+    <button class="btn" id="export" type="button">导出 CSV</button>
+    <button class="btn primary" id="aiBtn" type="button">AI 周报</button>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>应用流量</h2><span class="note" id="tableNote"></span></div>
+    <div class="table-wrap">
+      <table id="appTable" aria-label="应用流量与入口">
+        <caption class="sr-only">应用流量、独立 IP、入口与建议动作</caption>
+        <thead>
+          <tr>
+            <th scope="col"><button data-sort="title" type="button">应用</button></th>
+            <th scope="col" class="col-cat"><button data-sort="category" type="button">分类</button></th>
+            <th scope="col" class="num col-7"><button data-sort="requests_7d" type="button">7 天</button></th>
+            <th scope="col" class="num"><button data-sort="requests_30d" type="button">30 天</button></th>
+            <th scope="col" class="num col-unique"><button data-sort="unique_30d" type="button">独立 IP</button></th>
+            <th scope="col" class="num"><button data-sort="inbound_links" type="button">入链 首页/目录</button></th>
+            <th scope="col" class="num"><button data-sort="delta_7d" type="button">7 日变化</button></th>
+            <th scope="col" class="num col-err"><button data-sort="errors_30d" type="button">错误</button></th>
+            <th scope="col"><button data-sort="last_seen" type="button">最近</button></th>
+            <th scope="col">建议动作</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div id="empty" class="empty" hidden></div>
+  </section>
+
+  <div class="grid2">
+    <section class="section">
+      <div class="section-head"><h2>该退役的</h2><span class="note">零访问 · 零入链</span></div>
+      <div id="orphanList" class="chips"></div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h2>只在目录里</h2><span class="note">首页没有入口，只有全量目录</span></div>
+      <div id="catalogList" class="chips"></div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h2>首页有入口，没人点</h2><span class="note">先改文案/推荐位，别急着删</span></div>
+      <div id="hiddenList" class="chips"></div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h2>该加曝光</h2><span class="note">有访问但极少</span></div>
+      <div id="lowList" class="chips"></div>
+    </section>
+    <section class="section">
+      <div class="section-head"><h2>清单外的流量</h2><span class="note">/web/ 下不在 apps.json</span></div>
+      <div id="unknownList" class="chips"></div>
+    </section>
+  </div>
+
+  <section class="section">
+    <div class="section-head"><h2>每天请求</h2><span class="note" id="sparkNote"></span></div>
+    <div class="spark" id="spark"></div>
+  </section>
+
+  <section class="section" id="aiSection" hidden>
+    <div class="section-head"><h2>AI 周报</h2><span class="note">只发送聚合数字</span></div>
+    <div id="aiBox" class="ai-box"></div>
+  </section>
+
+  <footer class="foot">
+    <span>数据：nginx access.log · 只输出聚合计数，不保存 IP。</span>
+    <span id="selftest" class="selftest"></span>
+  </footer>
+</div>
+
+<div id="detail" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-head">
+      <h2 id="detailTitle">应用详情</h2>
+      <button class="icon" data-close-detail type="button" aria-label="关闭">✕</button>
+    </div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<script type="module">
+/*__CORE__*/
+/*__UI__*/
+</script>
+</body>
+</html>

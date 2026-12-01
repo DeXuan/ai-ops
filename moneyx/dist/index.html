@@ -1,0 +1,2006 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>钱的 X 光 · MONEY X-RAY</title>
+<style>:root {
+  --bg: #0c0f0e;
+  --panel: #141a17;
+  --panel-2: #101512;
+  --line: rgba(255, 255, 255, .09);
+  --line-strong: rgba(255, 255, 255, .17);
+  --text: #e9efe9;
+  --muted: #93a196;
+  --dim: #8a978b;
+  --green: #57c08a;
+  --green-soft: rgba(87, 192, 138, .12);
+  --amber: #e0ad5a;
+  --amber-soft: rgba(224, 173, 90, .12);
+  --red: #df6b6b;
+  --red-soft: rgba(223, 107, 107, .1);
+  --blue: #6c9fe8;
+  --radius: 14px;
+  --serif: "Noto Serif SC", "Source Han Serif SC", STSong, SimSun, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: "SF Mono", "Fira Code", "JetBrains Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background:
+    radial-gradient(1000px 480px at 10% -10%, rgba(87, 192, 138, .09), transparent 60%),
+    radial-gradient(900px 420px at 95% 0%, rgba(224, 173, 90, .06), transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font: 15px/1.65 var(--sans);
+  min-height: 100vh;
+}
+#app { max-width: 1120px; margin: 0 auto; padding: 28px 22px 64px; }
+
+.top { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; gap: 14px; align-items: flex-start; }
+.mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: var(--amber-soft); border: 1px solid rgba(224,173,90,.35); color: var(--amber); font: 700 22px var(--serif); }
+h1 { margin: 0; font: 600 27px/1.2 var(--serif); letter-spacing: .04em; }
+.sub { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+.badges { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+.badge { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.badge.ok { color: #9fe0bb; border-color: rgba(87,192,138,.35); background: var(--green-soft); }
+.badge.warn { color: #f0c98a; border-color: rgba(224,173,90,.35); background: var(--amber-soft); }
+
+.tabs { display: flex; gap: 6px; margin: 18px 0 20px; border-bottom: 1px solid var(--line); }
+.tab { appearance: none; border: 0; background: transparent; color: var(--muted); padding: 10px 14px; font: 500 14px var(--sans); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--amber); }
+
+.pane { display: grid; gap: 16px; }
+.pane[hidden] { display: none; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.card { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 18px 20px; }
+.card h2 { margin: 0 0 6px; font: 600 17px/1.3 var(--serif); }
+.card h3 { margin: 0 0 8px; font: 600 12px var(--sans); letter-spacing: .09em; color: var(--dim); text-transform: uppercase; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.row { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+.spacer { flex: 1; }
+
+.btn:focus-visible, .tab:focus-visible, .input:focus-visible, .field textarea:focus-visible, .icon:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.btn { appearance: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); border-radius: 10px; padding: 8px 13px; font: 500 13px var(--sans); cursor: pointer; transition: .15s; }
+.btn:hover { border-color: var(--line-strong); }
+.btn.primary { background: var(--green); border-color: var(--green); color: #08130d; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.danger { border-color: rgba(223,107,107,.4); color: #f0a8a8; background: var(--red-soft); }
+.btn:disabled { opacity: .55; cursor: wait; }
+.input { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; color: var(--text); padding: 8px 10px; font: 13px var(--sans); outline: 0; min-width: 0; }
+.input:focus { border-color: rgba(87,192,138,.45); }
+.icon { appearance: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); width: 34px; height: 34px; border-radius: 9px; cursor: pointer; }
+.icon:hover { color: var(--text); border-color: var(--line-strong); }
+
+.drop { display: flex; align-items: center; gap: 10px; border: 1px dashed var(--line-strong); border-radius: 12px; padding: 14px; margin: 12px 0; background: var(--panel-2); }
+.drop.over { border-color: var(--green); background: var(--green-soft); }
+.field { display: grid; gap: 5px; margin: 10px 0; }
+.field > span { font-size: 12px; color: var(--dim); }
+.field textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text); padding: 10px; font: 12.5px/1.6 var(--mono); outline: 0; }
+.field textarea:focus { border-color: rgba(87,192,138,.45); }
+.rule-list { display: grid; gap: 6px; margin: 10px 0; }
+.rule-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; background: var(--panel-2); font-size: 12.5px; }
+.rule-kw { color: #f0c98a; font-family: var(--mono); }
+.rule-arrow { color: var(--dim); }
+.rule-form { display: flex; gap: 7px; flex-wrap: wrap; margin: 10px 0; }
+.rule-form .input { flex: 1 1 120px; }
+.pill { display: inline-block; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.budget-edit { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.budget-edit summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+.budget-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+.budget-input { display: grid; gap: 3px; font-size: 12px; color: var(--dim); }
+.budget-input input { width: 100%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 6px 8px; font: 12.5px var(--sans); outline: 0; }
+.budget-input input:focus { border-color: rgba(87,192,138,.45); }
+.check input { width: 18px; height: 18px; accent-color: var(--green); }
+.check { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12.5px; margin: 8px 0 12px; }
+.result { margin-top: 12px; font-size: 13px; color: var(--muted); line-height: 1.8; }
+.result b { color: var(--text); }
+.result .err { color: #f0a8a8; }
+
+.toolbar { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.month-nav { display: flex; align-items: center; gap: 7px; }
+.month-nav select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; font: 13px var(--sans); }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+.kpi { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 14px 15px; }
+.kpi .label { font-size: 11.5px; color: var(--dim); letter-spacing: .06em; }
+.kpi .value { font: 700 25px/1.25 var(--mono); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.kpi .hint { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.kpi.good .value { color: #9fe0bb; }
+.kpi.bad .value { color: #f0a8a8; }
+.kpi.amber .value { color: #f0c98a; }
+
+.section { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: 18px 20px; }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.section-head h2 { margin: 0; font: 600 17px var(--serif); }
+.section-head .note { color: var(--dim); font-size: 12px; }
+
+.action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.action { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--panel-2); }
+.action .tag { font-size: 10.5px; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; }
+.action .title { font: 600 14.5px/1.45 var(--sans); margin: 5px 0 4px; }
+.action .detail { color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.action .amount { margin-top: 8px; font: 600 15px var(--mono); color: #f0c98a; }
+.action.anomaly { border-color: rgba(223,107,107,.28); }
+.action.saving { border-color: rgba(87,192,138,.28); }
+.action.decision { border-color: rgba(224,173,90,.35); background: linear-gradient(180deg, rgba(224,173,90,.07), transparent), var(--panel-2); }
+
+.bars { display: grid; gap: 9px; }
+.bar-row { display: grid; grid-template-columns: 96px 1fr 120px; gap: 10px; align-items: center; font-size: 12.5px; }
+.bar-row .name { color: #cbd8ce; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 7px; border-radius: 99px; background: rgba(255,255,255,.06); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; background: var(--green); }
+.bar-row .val { text-align: right; color: var(--muted); font: 12px var(--mono); }
+
+.daily { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin-top: 8px; }
+.day { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; min-width: 0; }
+.day .pairs { display: flex; gap: 1px; align-items: flex-end; height: 78px; }
+.day i { display: block; flex: 1; min-width: 1px; border-radius: 2px 2px 0 0; background: var(--red); opacity: .75; }
+.day i.in { background: var(--green); opacity: .8; }
+.day:hover i { opacity: 1; }
+.daily-axis { display: flex; justify-content: space-between; color: var(--dim); font-size: 10.5px; margin-top: 4px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--dim); font-weight: 500; font-size: 11.5px; letter-spacing: .05em; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+td { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.05); color: #cbd8ce; }
+td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0; }
+.neg { color: #f0a8a8; }
+.pos { color: #9fe0bb; }
+
+.ai-box { border: 1px solid rgba(108,159,232,.3); background: rgba(108,159,232,.06); border-radius: 12px; padding: 14px 16px; margin-top: 12px; }
+.ai-box h3 { color: #a9c6ef; }
+.ai-box p { margin: 0 0 8px; color: #d6e2f5; font-size: 13.5px; }
+.ai-box .meta { color: #7f95b5; font-size: 11.5px; }
+
+.risk { border: 1px solid rgba(224,173,90,.4); background: var(--amber-soft); color: #f0c98a; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 10px 0; }
+.empty { text-align: center; color: var(--muted); padding: 40px 18px; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--panel-2); }
+.empty h3 { margin: 0 0 6px; font: 600 17px var(--serif); color: var(--text); }
+.empty code { font: 11.5px var(--mono); background: rgba(255,255,255,.06); padding: 2px 5px; border-radius: 5px; }
+
+.foot { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--dim); font-size: 11.5px; }
+.selftest.ok { color: var(--green); }
+.selftest.fail { color: var(--red); }
+
+#toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); background: #1b2420; border: 1px solid var(--line-strong); color: var(--text); padding: 9px 15px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none; transition: .2s; z-index: 90; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 760px) {
+  #app { padding: 18px 14px 46px; }
+  .top { flex-direction: column; gap: 10px; }
+  .badges { justify-content: flex-start; }
+  h1 { font-size: 23px; }
+  .grid2 { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .action-grid { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 80px 1fr 96px; }
+  .card, .section { padding: 15px 16px; }
+}
+@media print {
+  body { background: #fff; color: #111; }
+  .top, .tabs, .toolbar, .foot, #toast { display: none !important; }
+  .card, .section, .kpi { border-color: #ddd; background: #fff; }
+  .kpi .value, .bar-row .val, td { color: #111; }
+  .muted, .kpi .hint { color: #555; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">¥</div>
+      <div>
+        <h1>钱的 X 光</h1>
+        <p class="sub">MONEY X-RAY · 不记流水账，只回答这个月该怎么办</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge">数据只存本机</span>
+      <span class="badge" id="dataBadge">未导入</span>
+      <button class="btn" id="sampleTop" type="button">载入示例</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="页面">
+    <button class="tab" role="tab" data-tab="import" aria-selected="true">导入</button>
+    <button class="tab" role="tab" data-tab="report" aria-selected="false">月报</button>
+    <button class="tab" role="tab" data-tab="fund" aria-selected="false">基金体检</button>
+  </nav>
+
+  <main id="main">
+    <section id="tab-import" class="pane">
+      <div class="grid2">
+        <div class="card">
+          <h2>导入账单</h2>
+          <p class="muted">支持你在用的财务应用导出的 <b>JSON 备份</b> 或 <b>CSV</b>。CSV 表头：日期、金额、收支类型、类别、账户、备注。</p>
+          <div class="drop" id="drop">
+            <input type="file" id="file" accept=".json,.csv,.txt" hidden>
+            <button class="btn primary" id="chooseFile" type="button">选择文件</button>
+            <span class="muted">或把文件拖到这里</span>
+          </div>
+          <label class="field">
+            <span>也可以直接粘贴</span>
+            <textarea id="paste" rows="5" placeholder='{"records":[...]}  或  日期,金额,收支类型,类别,账户,备注'></textarea>
+          </label>
+          <label class="check"><input type="checkbox" id="replaceRecords"> 替换现有账单（默认合并去重）</label>
+          <button class="btn" id="importText" type="button">解析粘贴内容</button>
+          <div id="importResult" class="result" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <h2>导入基金持仓</h2>
+          <p class="muted">一行一只基金。字段：代码、名称、金额、成本、当前市值、主题、费率（年费率 %）。</p>
+          <div class="row">
+            <button class="btn" id="downloadHoldingTemplate" type="button">下载 CSV 模板</button>
+            <input type="file" id="holdingFile" accept=".csv,.txt" hidden>
+            <button class="btn primary" id="chooseHolding" type="button">选择持仓 CSV</button>
+          </div>
+          <label class="field">
+            <span>或粘贴持仓 CSV</span>
+            <textarea id="holdingPaste" rows="5" placeholder="代码,名称,金额,成本,当前市值,主题,费率&#10;110011,易方达中小盘,60000,55000,62000,主动权益,1.5"></textarea>
+          </label>
+          <button class="btn" id="importHoldingText" type="button">解析持仓</button>
+          <div id="holdingResult" class="result" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>自动分类规则</h2>
+        <p class="muted">导入时按关键词自动归类（借鉴 Firefly III 规则引擎）。规则按顺序匹配，第一条命中生效。</p>
+        <div id="ruleList" class="rule-list"></div>
+        <div class="rule-form">
+          <input class="input" id="ruleKeyword" placeholder="关键词，如 星巴克" />
+          <input class="input" id="ruleCategory" placeholder="归到类别，如 咖啡" />
+          <input class="input" id="ruleAccount" placeholder="账户（可选）" />
+          <select class="input" id="ruleType">
+            <option value="">全部类型</option>
+            <option value="expense">支出</option>
+            <option value="income">收入</option>
+          </select>
+          <button class="btn primary" id="addRule" type="button">添加规则</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="applyRules" type="button">应用规则到现有账单</button>
+          <span class="muted small">已有账单不会自动改；点这里批量应用。</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>数据管理</h2>
+        <p class="muted">账单和持仓只保存在这个浏览器的 localStorage；换电脑请用导出迁移。</p>
+        <div class="row">
+          <button class="btn" id="loadSample" type="button">载入示例（虚构数据）</button>
+          <button class="btn" id="exportRaw" type="button">导出原始数据</button>
+          <button class="btn danger" id="clearAll" type="button">清空本机数据</button>
+        </div>
+        <p class="muted small" id="dataStatus"></p>
+      </div>
+    </section>
+
+    <section id="tab-report" class="pane" hidden>
+      <div class="toolbar">
+        <div class="month-nav">
+          <button class="icon" id="prevMonth" type="button" aria-label="上个月">◀</button>
+          <select id="monthSelect" aria-label="选择月份"></select>
+          <button class="icon" id="nextMonth" type="button" aria-label="下个月">▶</button>
+        </div>
+        <span class="muted small" id="monthHint"></span>
+        <span class="spacer"></span>
+        <button class="btn primary" id="aiBtn" type="button">AI 解读</button>
+        <button class="btn" id="mdBtn" type="button">复制 Markdown</button>
+        <button class="btn" id="printBtn" type="button">打印</button>
+      </div>
+      <div id="report"></div>
+    </section>
+
+    <section id="tab-fund" class="pane" hidden>
+      <div id="fundReport"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>隐私：AI 只收到聚合数字，不收到账户名、备注、原始流水。</span>
+    <span id="selftest" class="selftest"></span>
+  </footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+// Pure functions for Money X-Ray. No DOM here.
+const DISCRETIONARY = ["SPA", "足疗", "按摩", "餐饮", "外卖", "购物", "娱乐", "旅行", "咖啡", "零食", "游戏"];
+const FIXED = ["房租", "房贷", "保险", "医疗", "教育", "交通", "水电", "物业", "工资", "理财"];
+
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+function toNumber(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  const cleaned = String(value ?? "")
+    .replace(/[¥￥,\s]/g, "")
+    .replace(/[−–—]/g, "-")
+    .replace(/[^\d.\-]/g, "");
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+function normalizeDate(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(
+      value.getDate()
+    ).padStart(2, "0")}`;
+  }
+  let s = String(value ?? "").trim();
+  if (!s) return "";
+  s = s.split(/[ T]/)[0].replace(/\//g, "-").replace(/\./g, "-");
+  let m = s.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  const d = new Date(s);
+  if (!Number.isNaN(d.getTime())) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate()
+    ).padStart(2, "0")}`;
+  }
+  return "";
+}
+function normalizeType(value) {
+  const s = String(value ?? "").trim().toLowerCase();
+  if (/income|收入|入账|工资|salary|credit|贷/.test(s)) return "income";
+  if (/expense|支出|消费|debit|借/.test(s)) return "expense";
+  return "";
+}
+function normalizeRecord(raw) {
+  const r = raw || {};
+  const date = normalizeDate(r.date ?? r.日期 ?? r.时间 ?? r.time);
+  let type = normalizeType(r.type ?? r.收支类型 ?? r.类型);
+  const amount = Math.abs(toNumber(r.amount ?? r.金额 ?? r.money));
+  if (!type && !Number.isNaN(Number(r.amount ?? r.金额))) {
+    type = Number(r.amount ?? r.金额) < 0 ? "expense" : "income";
+  }
+  if (!date || !type || !amount) return null;
+  return {
+    id: String(r.id || `${date}-${type}-${amount}-${r.category ?? r.类别 ?? ""}`),
+    date,
+    type,
+    amount: round2(amount),
+    category: String(r.category ?? r.类别 ?? r.分类 ?? "未分类").trim() || "未分类",
+    account: String(r.account ?? r.账户 ?? "").trim(),
+    remark: String(r.remark ?? r.备注 ?? r.note ?? "").trim(),
+    importedId: String(r.importedId ?? ""),
+    ruleKeyword: String(r.ruleKeyword ?? ""),
+  };
+}
+function parseFinanceJson(text) {
+  const data = JSON.parse(text);
+  const arr = Array.isArray(data) ? data : data.records ?? data.data ?? [];
+  const records = arr.map(normalizeRecord).filter(Boolean);
+  return { records, skipped: arr.length - records.length };
+}
+
+function splitCsvLine(line, delimiter) {
+  const out = [];
+  let cur = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i += 1;
+      } else if (ch === '"') {
+        quoted = false;
+      } else cur += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === delimiter) {
+      out.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
+const HEADER_MAP = {
+  日期: "date",
+  时间: "date",
+  date: "date",
+  金额: "amount",
+  amount: "amount",
+  收支类型: "type",
+  类型: "type",
+  type: "type",
+  类别: "category",
+  分类: "category",
+  category: "category",
+  账户: "account",
+  account: "account",
+  备注: "remark",
+  remark: "remark",
+  note: "remark",
+};
+function parseFinanceCsv(text) {
+  const clean = String(text ?? "").replace(/^\ufeff/, "").trim();
+  if (!clean) return { records: [], skipped: 0 };
+  const lines = clean.split(/\r?\n/).filter((l) => l.trim());
+  const delimiter = (lines[0].match(/\t/g) || []).length > (lines[0].match(/,/g) || []).length ? "\t" : ",";
+  const first = splitCsvLine(lines[0], delimiter).map((h) => h.trim().replace(/^"|"$/g, ""));
+  const hasHeader = first.some((h) => HEADER_MAP[h.toLowerCase()] || HEADER_MAP[h]);
+  let rows;
+  if (hasHeader) {
+    const keys = first.map((h) => HEADER_MAP[h] || HEADER_MAP[h.toLowerCase()]);
+    rows = lines.slice(1).map((line) => {
+      const cells = splitCsvLine(line, delimiter);
+      const obj = {};
+      keys.forEach((k, i) => {
+        if (k) obj[k] = cells[i];
+      });
+      return obj;
+    });
+  } else {
+    rows = lines.map((line) => {
+      const [date, amount, type, category, account, remark] = splitCsvLine(line, delimiter);
+      return { date, amount, type, category, account, remark };
+    });
+  }
+  const records = rows.map(normalizeRecord).filter(Boolean);
+  return { records, skipped: rows.length - records.length };
+}
+function parseHoldingsCsv(text) {
+  const clean = String(text ?? "").replace(/^\ufeff/, "").trim();
+  if (!clean) return { holdings: [], skipped: 0 };
+  const lines = clean.split(/\r?\n/).filter((l) => l.trim());
+  const delimiter = (lines[0].match(/\t/g) || []).length > (lines[0].match(/,/g) || []).length ? "\t" : ",";
+  const first = splitCsvLine(lines[0], delimiter).map((h) => h.trim().replace(/^"|"$/g, ""));
+  const map = {
+    代码: "code",
+    code: "code",
+    名称: "name",
+    name: "name",
+    金额: "amount",
+    amount: "amount",
+    成本: "cost",
+    cost: "cost",
+    当前市值: "currentValue",
+    current_value: "currentValue",
+    value: "currentValue",
+    主题: "theme",
+    theme: "theme",
+    费率: "feeRate",
+    fee_rate: "feeRate",
+  };
+  const keys = first.map((h) => map[h] || map[h.toLowerCase()]);
+  const holdings = lines
+    .slice(1)
+    .map((line) => {
+      const cells = splitCsvLine(line, delimiter);
+      const obj = {};
+      keys.forEach((k, i) => {
+        if (k) obj[k] = cells[i];
+      });
+      const amount = toNumber(obj.amount ?? obj.currentValue);
+      const currentValue = toNumber(obj.currentValue ?? obj.amount);
+      if (!obj.name && !obj.code) return null;
+      return {
+        code: String(obj.code || "").trim(),
+        name: String(obj.name || obj.code || "").trim(),
+        amount: round2(amount),
+        cost: round2(toNumber(obj.cost)),
+        currentValue: round2(currentValue || amount),
+        theme: String(obj.theme || "未分类").trim() || "未分类",
+        feeRate: toNumber(obj.feeRate),
+      };
+    })
+    .filter(Boolean);
+  return { holdings, skipped: lines.length - 1 - holdings.length };
+}
+function monthKey(date) {
+  return String(date || "").slice(0, 7);
+}
+function monthLabel(month) {
+  const [y, m] = String(month || "").split("-");
+  return y && m ? `${y} 年 ${Number(m)} 月` : "—";
+}
+function prevMonth(month) {
+  const [y, m] = String(month).split("-").map(Number);
+  if (!y || !m) return "";
+  const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+function sameMonthLastYear(month) {
+  const [y, m] = String(month).split("-");
+  return y && m ? `${Number(y) - 1}-${m}` : "";
+}
+function listMonths(records) {
+  return [...new Set((records || []).map((r) => monthKey(r.date)).filter(Boolean))].sort().reverse();
+}
+function monthRecords(records, month) {
+  return (records || []).filter((r) => monthKey(r.date) === month);
+}
+function summarize(records, month) {
+  const rows = monthRecords(records, month);
+  const income = rows.filter((r) => r.type === "income").reduce((s, r) => s + r.amount, 0);
+  const expense = rows.filter((r) => r.type === "expense").reduce((s, r) => s + r.amount, 0);
+  const net = income - expense;
+  const byCategoryMap = new Map();
+  for (const r of rows.filter((x) => x.type === "expense")) {
+    const cur = byCategoryMap.get(r.category) || { category: r.category, amount: 0, count: 0 };
+    cur.amount += r.amount;
+    cur.count += 1;
+    byCategoryMap.set(r.category, cur);
+  }
+  const byCategory = [...byCategoryMap.values()]
+    .map((x) => ({ ...x, amount: round2(x.amount), share: expense > 0 ? round2((x.amount / expense) * 100) : 0 }))
+    .sort((a, b) => b.amount - a.amount);
+  const [y, m] = String(month).split("-").map(Number);
+  const days = y && m ? new Date(y, m, 0).getDate() : 30;
+  const daily = Array.from({ length: days }, (_, i) => {
+    const date = `${month}-${String(i + 1).padStart(2, "0")}`;
+    return { date, income: 0, expense: 0 };
+  });
+  const dayMap = new Map(daily.map((d) => [d.date, d]));
+  for (const r of rows) {
+    const d = dayMap.get(r.date);
+    if (d) d[r.type] += r.amount;
+  }
+  const topExpenses = rows
+    .filter((r) => r.type === "expense")
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 5);
+  return {
+    month,
+    rows,
+    count: rows.length,
+    income: round2(income),
+    expense: round2(expense),
+    net: round2(net),
+    savingsRate: income > 0 ? round2((net / income) * 100) : 0,
+    byCategory,
+    daily,
+    topExpenses,
+  };
+}
+function categoryAverage(records, month, category, months = 3) {
+  let total = 0;
+  let used = 0;
+  let cursor = month;
+  for (let i = 0; i < months; i += 1) {
+    cursor = prevMonth(cursor);
+    if (!cursor) break;
+    const rows = monthRecords(records, cursor).filter((r) => r.type === "expense" && r.category === category);
+    if (rows.length) {
+      total += rows.reduce((s, r) => s + r.amount, 0);
+      used += 1;
+    }
+  }
+  return used ? round2(total / used) : 0;
+}
+function median(values) {
+  const arr = values.filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
+  if (!arr.length) return 0;
+  const mid = Math.floor(arr.length / 2);
+  return arr.length % 2 ? arr[mid] : (arr[mid - 1] + arr[mid]) / 2;
+}
+function anomalies(records, month) {
+  const cur = summarize(records, month);
+  const out = [];
+  const expenseRows = cur.rows.filter((r) => r.type === "expense");
+  const med = median(expenseRows.map((r) => r.amount));
+  const largeCut = Math.max(1500, med * 2);
+  const fixedHit = (category) => FIXED.some((k) => String(category).includes(k));
+  for (const r of expenseRows
+    .filter((x) => x.amount >= largeCut && !fixedHit(x.category))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 2)) {
+    out.push({
+      kind: "large",
+      severity: 3,
+      title: "单笔偏大",
+      detail: `${r.date} · ${r.category}${r.remark ? ` · ${r.remark}` : ""}`,
+      amount: r.amount,
+    });
+  }
+  for (const cat of cur.byCategory.slice(0, 8)) {
+    const avg = categoryAverage(records, month, cat.category, 3);
+    if (avg >= 100 && cat.amount >= 300 && cat.amount >= avg * 1.6) {
+      out.push({
+        kind: "category",
+        severity: 2,
+        title: `${cat.category} 明显高于平常`,
+        detail: `本月 ${fmt(cat.amount)}，前 3 个月平均 ${fmt(avg)}，多出 ${fmt(cat.amount - avg)}`,
+        amount: round2(cat.amount - avg),
+      });
+    }
+  }
+  const seen = new Map();
+  for (const r of expenseRows) {
+    const key = `${r.category}|${r.amount}`;
+    const prev = seen.get(key);
+    if (prev && Math.abs(new Date(r.date) - new Date(prev.date)) <= 3 * 864e5) {
+      out.push({
+        kind: "duplicate",
+        severity: 2,
+        title: "可能是重复记账",
+        detail: `${prev.date} 与 ${r.date} 同为 ${r.category} ${fmt(r.amount)}`,
+        amount: r.amount,
+      });
+    } else seen.set(key, r);
+  }
+  for (const cat of cur.byCategory) {
+    if (cat.amount < 500) continue;
+    const existsBefore = records.some(
+      (r) =>
+        r.type === "expense" &&
+        r.category === cat.category &&
+        monthKey(r.date) < month &&
+        monthKey(r.date) >= prevMonth(prevMonth(prevMonth(month)))
+    );
+    if (!existsBefore) {
+      out.push({
+        kind: "new",
+        severity: 1,
+        title: `新出现的支出类别：${cat.category}`,
+        detail: `本月 ${fmt(cat.amount)}，过去 3 个月没有同类记录`,
+        amount: cat.amount,
+      });
+    }
+  }
+  return out.sort((a, b) => b.severity - a.severity).slice(0, 6);
+}
+function compare(records, month) {
+  const cur = summarize(records, month);
+  const prev = summarize(records, prevMonth(month));
+  const yoy = summarize(records, sameMonthLastYear(month));
+  const delta = (a, b) => (b > 0 ? round2(((a - b) / b) * 100) : a > 0 ? null : 0);
+  return {
+    current: cur,
+    prev,
+    yoy,
+    expenseMoM: delta(cur.expense, prev.expense),
+    incomeMoM: delta(cur.income, prev.income),
+    expenseYoY: delta(cur.expense, yoy.expense),
+    incomeYoY: delta(cur.income, yoy.income),
+  };
+}
+function savingsIdeas(records, month) {
+  const cur = summarize(records, month);
+  const out = [];
+  for (const cat of cur.byCategory) {
+    const isDiscretionary = DISCRETIONARY.some((k) => cat.category.includes(k));
+    if (!isDiscretionary || cat.amount < 100) continue;
+    const avg = categoryAverage(records, month, cat.category, 3);
+    const target = Math.max(avg > 0 ? avg : cat.amount * 0.8, cat.amount * 0.7);
+    const cut = Math.max(0, round2(cat.amount - target));
+    if (cut >= 50) {
+      out.push({
+        category: cat.category,
+        current: cat.amount,
+        target: round2(target),
+        cut,
+        text: `把 ${cat.category} 从 ${fmt(cat.amount)} 压到 ${fmt(target)}，可省 ${fmt(cut)}`,
+      });
+    }
+  }
+  if (!out.length) {
+    const top = cur.byCategory[0];
+    if (top && top.amount > 0) {
+      const cut = round2(top.amount * 0.1);
+      out.push({
+        category: top.category,
+        current: top.amount,
+        target: round2(top.amount - cut),
+        cut,
+        text: `最大支出是 ${top.category}（${fmt(top.amount)}），先试着砍 10%，可省 ${fmt(cut)}`,
+      });
+    }
+  }
+  return out.sort((a, b) => b.cut - a.cut).slice(0, 3);
+}
+function recordKey(r) {
+  return [r.date, r.type, Number(r.amount).toFixed(2), r.category || "", r.remark || ""]
+    .join("|")
+    .toLowerCase();
+}
+function dedupeIncoming(existing, incoming) {
+  const keyOf = (r) => r.importedId || recordKey(r);
+  const seen = new Set((existing || []).map(keyOf));
+  const kept = [];
+  const duplicates = [];
+  for (const r of incoming || []) {
+    const k = keyOf(r);
+    if (seen.has(k)) duplicates.push(r);
+    else {
+      seen.add(k);
+      kept.push(r);
+    }
+  }
+  return { kept, duplicates };
+}
+function applyRules(records, rules) {
+  if (!rules || !rules.length) return records || [];
+  return (records || []).map((r) => {
+    const hay = `${r.remark || ""} ${r.category || ""} ${r.account || ""}`.toLowerCase();
+    for (const rule of rules) {
+      const keyword = String(rule.keyword || "").trim().toLowerCase();
+      if (!keyword) continue;
+      if (rule.type && rule.type !== r.type) continue;
+      if (hay.includes(keyword)) {
+        return {
+          ...r,
+          category: String(rule.category || r.category || "未分类").trim() || "未分类",
+          account: String(rule.account || r.account || "").trim(),
+          ruleKeyword: rule.keyword,
+        };
+      }
+    }
+    return r;
+  });
+}
+function accountSummary(records, month) {
+  const rows = monthRecords(records, month);
+  const map = new Map();
+  for (const r of rows) {
+    const key = r.account || "未指定账户";
+    const cur = map.get(key) || { account: key, income: 0, expense: 0, count: 0 };
+    cur[r.type] += r.amount;
+    cur.count += 1;
+    map.set(key, cur);
+  }
+  return [...map.values()]
+    .map((x) => ({
+      ...x,
+      income: round2(x.income),
+      expense: round2(x.expense),
+      net: round2(x.income - x.expense),
+    }))
+    .sort((a, b) => b.expense - a.expense);
+}
+function budgetProgress(records, month, budgets = {}) {
+  const s = summarize(records, month);
+  const monthBudget = budgets[month] || {};
+  const names = new Set([...s.byCategory.slice(0, 8).map((x) => x.category), ...Object.keys(monthBudget)]);
+  return [...names]
+    .map((category) => {
+      const row = s.byCategory.find((x) => x.category === category);
+      const spent = row ? row.amount : 0;
+      const budget = round2(toNumber(monthBudget[category]));
+      const pct = budget > 0 ? round2((spent / budget) * 100) : null;
+      return {
+        category,
+        spent,
+        budget,
+        remaining: budget > 0 ? round2(budget - spent) : null,
+        pct,
+        status: budget <= 0 ? "none" : spent > budget ? "over" : "ok",
+      };
+    })
+    .sort((a, b) => (b.budget > 0) - (a.budget > 0) || b.spent - a.spent);
+}
+function recurringCosts(records, month, months = 6) {
+  const keys = [];
+  let cursor = month;
+  for (let i = 0; i < months; i += 1) {
+    if (!cursor) break;
+    keys.push(cursor);
+    cursor = prevMonth(cursor);
+  }
+  const byCat = new Map();
+  for (const r of records || []) {
+    if (r.type !== "expense") continue;
+    const mk = monthKey(r.date);
+    const idx = keys.indexOf(mk);
+    if (idx < 0) continue;
+    const cur = byCat.get(r.category) || { category: r.category, vals: Array(keys.length).fill(0) };
+    cur.vals[idx] += r.amount;
+    byCat.set(r.category, cur);
+  }
+  const items = [];
+  for (const row of byCat.values()) {
+    if (DISCRETIONARY.some((k) => row.category.includes(k))) continue;
+    const present = row.vals.filter((v) => v > 0);
+    if (present.length < 3) continue;
+    const avg = present.reduce((a, b) => a + b, 0) / present.length;
+    if (avg < 100) continue;
+    const sd = Math.sqrt(present.reduce((a, b) => a + (b - avg) ** 2, 0) / present.length);
+    const cv = avg > 0 ? sd / avg : 1;
+    if (cv > 0.35) continue;
+    items.push({
+      category: row.category,
+      current: round2(row.vals[0]),
+      avg: round2(avg),
+      months: present.length,
+      cv: round2(cv * 100) / 100,
+    });
+  }
+  items.sort((a, b) => b.current - a.current);
+  const total = round2(items.reduce((s, x) => s + x.current, 0));
+  const expense = summarize(records, month).expense;
+  return { items, total, share: expense > 0 ? round2((total / expense) * 100) : 0 };
+}
+function fundDiagnostics(holdings) {
+  const list = (holdings || []).filter((h) => h.currentValue > 0);
+  const total = round2(list.reduce((s, h) => s + h.currentValue, 0));
+  const sorted = [...list].sort((a, b) => b.currentValue - a.currentValue);
+  const share = (n) => (total > 0 ? round2((n / total) * 100) : 0);
+  const top1 = sorted[0] ? { ...sorted[0], share: share(sorted[0].currentValue) } : null;
+  const top3Value = sorted.slice(0, 3).reduce((s, h) => s + h.currentValue, 0);
+  const themeMap = new Map();
+  for (const h of list) {
+    const cur = themeMap.get(h.theme) || { theme: h.theme, value: 0, funds: [] };
+    cur.value += h.currentValue;
+    cur.funds.push(h.name);
+    themeMap.set(h.theme, cur);
+  }
+  const themes = [...themeMap.values()]
+    .map((t) => ({ ...t, value: round2(t.value), share: share(t.value) }))
+    .sort((a, b) => b.value - a.value);
+  const feeDrag = round2(list.reduce((s, h) => s + (h.currentValue * h.feeRate) / 100, 0));
+  const pnl = round2(list.reduce((s, h) => s + (h.currentValue - (h.cost || 0)), 0));
+  const overlaps = themes.filter((t) => t.funds.length > 1);
+  return {
+    list: sorted,
+    total,
+    top1,
+    top3: { value: round2(top3Value), share: share(top3Value) },
+    themes,
+    feeDrag,
+    pnl,
+    overlaps,
+    risk:
+      top1 && top1.share >= 50
+        ? "单只基金超过一半，集中度偏高"
+        : share(top3Value) >= 80
+          ? "前三只占八成以上，分散度不足"
+          : "",
+  };
+}
+function fmt(n) {
+  const v = Number(n) || 0;
+  return `¥${v.toLocaleString("zh-CN", { maximumFractionDigits: 0 })}`;
+}
+function narrative(records, month, holdings = []) {
+  const c = compare(records, month);
+  const s = c.current;
+  const a = anomalies(records, month);
+  const ideas = savingsIdeas(records, month);
+  const funds = fundDiagnostics(holdings);
+  const lines = [];
+  lines.push(
+    `${monthLabel(month)}：收入 ${fmt(s.income)}，支出 ${fmt(s.expense)}，结余 ${fmt(
+      s.net
+    )}，储蓄率 ${s.savingsRate}%。` +
+      (c.expenseMoM === null ? "" : ` 支出比上月${c.expenseMoM >= 0 ? "多" : "少"}了 ${Math.abs(c.expenseMoM)}%。`)
+  );
+  const top = s.byCategory.slice(0, 3);
+  if (top.length) {
+    lines.push(
+      `支出前三：${top.map((x) => `${x.category} ${fmt(x.amount)}（${x.share}%）`).join("、")}。`
+    );
+  }
+  if (a.length) {
+    lines.push(`值得注意：${a.slice(0, 3).map((x) => x.title).join("；")}。`);
+  } else {
+    lines.push("没有发现明显异常，这个月的结构比较平稳。");
+  }
+  if (ideas.length) {
+    lines.push(`如果只做一件事：${ideas[0].text}。`);
+  }
+  if (funds.total > 0) {
+    lines.push(
+      `基金总市值 ${fmt(funds.total)}，前三大占 ${funds.top3.share}%，年费率约 ${fmt(
+        funds.feeDrag
+      )}。` + (funds.risk ? ` ${funds.risk}。` : "")
+    );
+  }
+  return lines.join("\n");
+}
+function aiPayload(records, month, holdings = [], budgets = {}) {
+  const c = compare(records, month);
+  const s = c.current;
+  const funds = fundDiagnostics(holdings);
+  return {
+    month,
+    income: s.income,
+    expense: s.expense,
+    net: s.net,
+    savingsRate: s.savingsRate,
+    expenseMoM: c.expenseMoM,
+    categories: s.byCategory.slice(0, 8).map((x) => ({
+      name: x.category,
+      amount: x.amount,
+      share: x.share,
+      avg3: categoryAverage(records, month, x.category, 3),
+    })),
+    anomalies: anomalies(records, month).map((x) => ({ title: x.title, amount: x.amount, detail: x.detail })),
+    savingsIdeas: savingsIdeas(records, month).map((x) => x.text),
+    fixed: (() => {
+      const r = recurringCosts(records, month);
+      return { total: r.total, share: r.share, categories: r.items.map((x) => ({ name: x.category, amount: x.current })) };
+    })(),
+    budgets: budgetProgress(records, month, budgets).filter((x) => x.budget > 0),
+    funds:
+      funds.total > 0
+        ? {
+            total: funds.total,
+            top1: funds.top1 ? { name: funds.top1.name, share: funds.top1.share } : null,
+            top3Share: funds.top3.share,
+            feeDrag: funds.feeDrag,
+            themes: funds.themes.slice(0, 6).map((t) => ({ theme: t.theme, share: t.share })),
+            overlaps: funds.overlaps.map((t) => ({ theme: t.theme, funds: t.funds })),
+          }
+        : null,
+  };
+}
+function toReportMarkdown(records, month, holdings = [], aiText = "", budgets = {}) {
+  const s = summarize(records, month);
+  const a = anomalies(records, month);
+  const ideas = savingsIdeas(records, month);
+  const funds = fundDiagnostics(holdings);
+  const lines = [
+    `# 钱的 X 光 · ${monthLabel(month)}`,
+    "",
+    `- 收入：${fmt(s.income)}`,
+    `- 支出：${fmt(s.expense)}`,
+    `- 结余：${fmt(s.net)}`,
+    `- 储蓄率：${s.savingsRate}%`,
+    "",
+    "## 分类",
+    ...s.byCategory.map((x) => `- ${x.category}：${fmt(x.amount)}（${x.share}%，${x.count} 笔）`),
+    "",
+    "## 异常",
+    ...(a.length ? a.map((x) => `- ${x.title}：${x.detail}`) : ["- 无"]),
+    "",
+    "## 可省",
+    ...(ideas.length ? ideas.map((x) => `- ${x.text}`) : ["- 暂无"]),
+    "",
+    "## 固定支出",
+    ...(recurringCosts(records, month).items.length
+      ? recurringCosts(records, month).items.map((x) => `- ${x.category}：${fmt(x.current)}（${x.months} 个月稳定）`)
+      : ["- 未识别到稳定重复的支出"]),
+    "",
+    "## 预算",
+    ...(budgetProgress(records, month, budgets).filter((x) => x.budget > 0).length
+      ? budgetProgress(records, month, budgets)
+          .filter((x) => x.budget > 0)
+          .map((x) => `- ${x.category}：${fmt(x.spent)} / ${fmt(x.budget)}（${x.pct}%）`)
+      : ["- 未设置预算"]),
+  ];
+  if (funds.total > 0) {
+    lines.push(
+      "",
+      "## 基金",
+      `- 总市值：${fmt(funds.total)}`,
+      `- 前三大占比：${funds.top3.share}%`,
+      `- 年费率：${fmt(funds.feeDrag)}`,
+      ...funds.themes.map((t) => `- ${t.theme}：${fmt(t.value)}（${t.share}%）`)
+    );
+  }
+  if (aiText) lines.push("", "## AI 解读", aiText);
+  return lines.join("\n");
+}
+function sampleData() {
+  const records = [];
+  const add = (date, type, amount, category, account, remark) =>
+    records.push({ id: `${date}-${category}-${amount}`, date, type, amount, category, account, remark });
+  const months = ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
+  months.forEach((m, i) => {
+    add(`${m}-05`, "income", 32000 + i * 500, "工资", "招行卡", "月薪");
+    add(`${m}-08`, "expense", 6500, "房租", "招行卡", "房租");
+    add(`${m}-12`, "expense", 1200 + i * 180, "SPA", "微信", "一池沐浴");
+    add(`${m}-16`, "expense", 900 + i * 60, "餐饮", "微信", "日常吃饭");
+    add(`${m}-18`, "expense", 300, "交通", "支付宝", "通勤");
+    add(`${m}-22`, "expense", 500 + i * 40, "购物", "京东", "日用品");
+    if (i % 2 === 0) add(`${m}-25`, "expense", 1800, "足疗", "微信", "按摩充值");
+    if (i === 5) {
+      add(`${m}-27`, "expense", 4800, "旅行", "招行卡", "周末出行");
+      add(`${m}-28`, "expense", 1600, "餐饮", "微信", "朋友聚餐");
+    }
+  });
+  const holdings = [
+    { code: "110011", name: "易方达中小盘", amount: 60000, cost: 55000, currentValue: 62000, theme: "主动权益", feeRate: 1.5 },
+    { code: "161725", name: "招商中证白酒", amount: 45000, cost: 50000, currentValue: 41000, theme: "消费", feeRate: 1.0 },
+    { code: "003096", name: "中欧医疗健康", amount: 38000, cost: 42000, currentValue: 35000, theme: "医药", feeRate: 1.5 },
+    { code: "012414", name: "华夏恒生科技", amount: 30000, cost: 28000, currentValue: 33000, theme: "科技", feeRate: 0.6 },
+    { code: "000478", name: "建信沪深300", amount: 50000, cost: 48000, currentValue: 52000, theme: "宽基", feeRate: 0.5 },
+    { code: "007300", name: "国泰中证全指证券", amount: 20000, cost: 22000, currentValue: 19000, theme: "金融", feeRate: 0.5 },
+  ];
+  return { records, holdings };
+}
+
+// UI for Money X-Ray. Expects core.mjs to be inlined above.
+const LS_RECORDS = "moneyx.records.v1";
+const LS_HOLDINGS = "moneyx.holdings.v1";
+const LS_RULES = "moneyx.rules.v1";
+const LS_BUDGETS = "moneyx.budgets.v1";
+const AI_URL = window.AI_ENDPOINT || "/ai/v1/chat/completions";
+
+const storageErrors = [];
+const state = {
+  records: load(LS_RECORDS, []),
+  holdings: load(LS_HOLDINGS, []),
+  rules: load(LS_RULES, []),
+  budgets: load(LS_BUDGETS, {}),
+  month: "",
+  tab: "import",
+  aiText: "",
+  aiMonth: "",
+  fundAiText: "",
+  aiBusy: false,
+  clearArmed: false,
+};
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+function load(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    storageErrors.push(key);
+    return fallback;
+  }
+}
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    toast("本机存储空间不足，请先导出备份");
+    return false;
+  }
+}
+
+let toastTimer = null;
+function toast(message) {
+  const el = $("#toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+function shiftMonth(month, delta) {
+  const [y, m] = String(month || new Date().toISOString().slice(0, 7)).split("-").map(Number);
+  if (!y || !m) return "";
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function ensureMonth() {
+  const months = listMonths(state.records);
+  if (!state.month) state.month = months[0] || new Date().toISOString().slice(0, 7);
+  if (months.length && !months.includes(state.month)) state.month = months[0];
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll(".tab").forEach((b) => {
+    b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+  });
+  document.querySelectorAll(".pane").forEach((p) => {
+    p.hidden = p.id !== `tab-${tab}`;
+  });
+  if (tab === "report") renderReport();
+  if (tab === "fund") renderFund();
+}
+
+function renderBadges() {
+  const badge = $("#dataBadge");
+  const n = state.records.length;
+  const h = state.holdings.length;
+  if (!n && !h) {
+    badge.textContent = "未导入";
+    badge.className = "badge warn";
+    return;
+  }
+  badge.textContent = `${n} 笔账单 · ${h} 只基金`;
+  badge.className = "badge ok";
+}
+
+function renderImport() {
+  const months = listMonths(state.records);
+  const range = months.length ? `${months[months.length - 1]} ~ ${months[0]}` : "—";
+  $("#dataStatus").innerHTML = state.records.length
+    ? `账单 <b>${state.records.length}</b> 笔，覆盖 <b>${months.length}</b> 个月（${esc(range)}）；基金 <b>${state.holdings.length}</b> 只。`
+    : "还没有账单。导入 JSON/CSV，或先载入示例看看效果。";
+  if (storageErrors.length) {
+    $("#dataStatus").innerHTML +=
+      '<br><span style="color:#f0c98a">⚠ 部分本机数据损坏，已用空数据启动；请从备份恢复。</span>';
+  }
+}
+
+function renderAll() {
+  ensureMonth();
+  renderBadges();
+  renderImport();
+  renderRules();
+  renderMonthOptions();
+  renderReport();
+  renderFund();
+}
+
+function renderRules() {
+  const host = $("#ruleList");
+  if (!host) return;
+  host.innerHTML = state.rules.length
+    ? state.rules
+        .map(
+          (r, i) =>
+            `<div class="rule-row"><span class="rule-kw">${esc(r.keyword)}</span><span class="rule-arrow">→</span><span>${esc(
+              r.category
+            )}</span>${r.account ? `<span class="muted small">· ${esc(r.account)}</span>` : ""}${
+              r.type ? `<span class="pill">${r.type === "expense" ? "支出" : "收入"}</span>` : ""
+            }<button class="icon" data-del-rule="${i}" type="button" aria-label="删除规则">✕</button></div>`
+        )
+        .join("")
+    : '<p class="muted small">还没有规则。导入时按关键词自动归类。</p>';
+}
+
+function renderMonthOptions() {
+  const months = listMonths(state.records);
+  const sel = $("#monthSelect");
+  if (!months.length) {
+    sel.innerHTML = `<option>${esc(state.month)}</option>`;
+    return;
+  }
+  if (!months.includes(state.month)) months.unshift(state.month);
+  sel.innerHTML = months
+    .map((m) => `<option value="${esc(m)}" ${m === state.month ? "selected" : ""}>${esc(monthLabel(m))}</option>`)
+    .join("");
+}
+
+function kpi(label, value, hint = "", cls = "") {
+  return `<div class="kpi ${cls}"><div class="label">${label}</div><div class="value">${value}</div><div class="hint">${hint}</div></div>`;
+}
+
+function deltaText(cur, prev, suffix = "%") {
+  if (prev === 0 || prev === null || prev === undefined) return "—";
+  const d = ((cur - prev) / prev) * 100;
+  const sign = d > 0 ? "+" : "";
+  return `${sign}${d.toFixed(1)}${suffix}`;
+}
+
+function renderReport() {
+  const host = $("#report");
+  if (!state.records.length) {
+    host.innerHTML = emptyBox("还没有账单", "先去「导入」页导入财务 JSON/CSV，或载入示例。");
+    return;
+  }
+  const month = state.month;
+  const s = summarize(state.records, month);
+  if (!s.count) {
+    host.innerHTML = emptyBox(
+      `${esc(monthLabel(month))} 没有记录`,
+      "换个月份看看，或回导入页补充数据。"
+    );
+    return;
+  }
+  const c = compare(state.records, month);
+  const a = anomalies(state.records, month);
+  const ideas = savingsIdeas(state.records, month);
+  const f = fundDiagnostics(state.holdings);
+  const rec = recurringCosts(state.records, month);
+  const budgets = state.budgets[month] || {};
+  const bp = budgetProgress(state.records, month, state.budgets);
+  const budgeted = bp.filter((x) => x.budget > 0);
+  const budgetCats = [
+    ...new Set([...s.byCategory.slice(0, 8).map((x) => x.category), ...Object.keys(budgets)]),
+  ];
+  const accounts = accountSummary(state.records, month);
+  const top = a[0];
+  const idea = ideas[0];
+
+  const anomalyCard = top
+    ? `<div class="action anomaly"><div class="tag">异常</div><div class="title">${esc(
+        top.title
+      )}</div><div class="detail">${esc(top.detail)}</div><div class="amount">${fmt(top.amount)}</div></div>`
+    : `<div class="action"><div class="tag">异常</div><div class="title">没有明显异常</div><div class="detail">这个月的支出结构比较平稳。</div></div>`;
+  const savingCard = idea
+    ? `<div class="action saving"><div class="tag">可省</div><div class="title">${esc(
+        idea.category
+      )}</div><div class="detail">${esc(idea.text)}</div><div class="amount">可省 ${fmt(idea.cut)}</div></div>`
+    : `<div class="action"><div class="tag">可省</div><div class="title">暂无可自动识别的项</div><div class="detail">先看分类占比，手动挑一个非固定支出。</div></div>`;
+  const decisionText = idea
+    ? `下个月把 ${idea.category} 控制在 ${fmt(idea.target)} 以内`
+    : "本月不新增任何固定支出";
+  const decisionCard = `<div class="action decision"><div class="tag">本月决策</div><div class="title">只做一件事</div><div class="detail">${esc(
+    decisionText
+  )}</div><div class="row" style="margin:8px 0 0"><button class="btn" data-copy="${esc(
+    decisionText
+  )}" type="button">复制为待办</button></div></div>`;
+
+  const bars = s.byCategory
+    .slice(0, 8)
+    .map(
+      (x) => `<div class="bar-row"><span class="name" title="${esc(x.category)}">${esc(
+        x.category
+      )}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(
+        100,
+        x.share
+      )}%"></div></div><span class="val">${fmt(x.amount)} · ${x.share}%</span></div>`
+    )
+    .join("");
+
+  const maxIn = Math.max(1, ...s.daily.map((d) => d.income));
+  const maxOut = Math.max(1, ...s.daily.map((d) => d.expense));
+  const daily = s.daily
+    .map((d) => {
+      const hIn = Math.round((d.income / maxIn) * 78);
+      const hOut = Math.round((d.expense / maxOut) * 78);
+      return `<div class="day" title="${d.date} 收入 ${fmt(d.income)} / 支出 ${fmt(
+        d.expense
+      )}"><div class="pairs"><i class="in" style="height:${hIn}px"></i><i style="height:${hOut}px"></i></div></div>`;
+    })
+    .join("");
+
+  const topRows = s.topExpenses
+    .map(
+      (r) => `<tr><td>${esc(r.date)}</td><td>${esc(r.category)}</td><td class="num">${fmt(
+        r.amount
+      )}</td><td class="muted">${esc(r.remark || "—")}</td></tr>`
+    )
+    .join("");
+
+  const compareRows = [
+    ["收入", s.income, c.prev.income, c.yoy.income, false],
+    ["支出", s.expense, c.prev.expense, c.yoy.expense, true],
+    ["结余", s.net, c.prev.net, c.yoy.net, false],
+  ]
+    .map(([label, cur, prev, yoy, downIsGood]) => {
+      const good = downIsGood ? cur <= prev : cur >= prev;
+      return `<tr><td>${label}</td><td class="num">${fmt(cur)}</td><td class="num">${fmt(
+        prev
+      )}</td><td class="num ${prev ? (good ? "pos" : "neg") : ""}">${deltaText(
+        cur,
+        prev
+      )}</td><td class="num">${fmt(yoy)}</td></tr>`;
+    })
+    .join("");
+
+  host.innerHTML = `
+    <div class="kpis">
+      ${kpi("收入", fmt(s.income), `环比 ${deltaText(s.income, c.prev.income)}`)}
+      ${kpi("支出", fmt(s.expense), `环比 ${deltaText(s.expense, c.prev.expense)}`, "bad")}
+      ${kpi("结余", fmt(s.net), `储蓄率 ${s.savingsRate}%`, s.net >= 0 ? "good" : "bad")}
+      ${kpi("笔数", String(s.count), `固定支出 ${fmt(rec.total)} · 占 ${rec.share}%`, "amber")}
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>这个月，先看三件事</h2><span class="note">${esc(
+        monthLabel(month)
+      )} · 自动识别</span></div>
+      <div class="action-grid">${anomalyCard}${savingCard}${decisionCard}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>钱花在哪</h2><span class="note">支出分类 · 前 8</span></div>
+      <div class="bars">${bars}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>固定支出</h2><span class="note">连续 3 个月以上、波动小于 35%</span></div>
+      ${
+        rec.items.length
+          ? `<div class="bars">${rec.items
+              .map(
+                (x) =>
+                  `<div class="bar-row"><span class="name" title="${esc(x.category)}">${esc(
+                    x.category
+                  )}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(
+                    100,
+                    x.current > 0 ? (x.current / Math.max(rec.total, 1)) * 100 : 0
+                  )}%;background:#6c9fe8"></div></div><span class="val">${fmt(x.current)} · ${
+                    x.months
+                  } 个月</span></div>`
+              )
+              .join("")}</div>
+             <p class="muted small" style="margin:10px 0 0">合计 ${fmt(rec.total)}，占本月支出 ${rec.share}%。这部分是每月先要留出来的钱。</p>`
+          : '<p class="muted">没有识别到稳定重复的支出。</p>'
+      }
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>预算 vs 实际</h2><span class="note">只跟踪你设置的类别</span></div>
+      ${
+        budgeted.length
+          ? `<div class="bars">${budgeted
+              .map(
+                (x) =>
+                  `<div class="bar-row"><span class="name" title="${esc(x.category)}">${esc(
+                    x.category
+                  )}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(
+                    100,
+                    x.pct || 0
+                  )}%;background:${x.status === "over" ? "var(--red)" : "var(--green)"}"></div></div><span class="val">${fmt(
+                    x.spent
+                  )} / ${fmt(x.budget)} · ${x.pct}%</span></div>`
+              )
+              .join("")}</div>
+             <p class="muted small" style="margin:10px 0 0">${
+               budgeted.filter((x) => x.status === "over").length
+                 ? `<span class="neg">超支：${budgeted
+                     .filter((x) => x.status === "over")
+                     .map((x) => `${x.category} ${fmt(Math.abs(x.remaining))}`)
+                     .join("、")}</span>`
+                 : "所有已设预算的类别都在范围内。"
+             }</p>`
+          : '<p class="muted">还没有设置预算。展开下面，给最在意的 1-3 个类别设个数。</p>'
+      }
+      <details class="budget-edit" ${budgeted.length ? "" : "open"}>
+        <summary>设置 ${esc(monthLabel(month))} 预算</summary>
+        <div class="budget-inputs">
+          ${budgetCats
+            .map(
+              (c) =>
+                `<label class="budget-input"><span>${esc(c)}</span><input type="number" min="0" step="50" data-budget-cat="${esc(
+                  c
+                )}" value="${budgets[c] ? esc(budgets[c]) : ""}" placeholder="不限制"></label>`
+            )
+            .join("")}
+        </div>
+        <button class="btn primary" id="saveBudgets" type="button">保存预算</button>
+      </details>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>每天花多少</h2><span class="note">绿=收入 · 红=支出（各自归一化）</span></div>
+      <div class="daily">${daily}</div>
+      <div class="daily-axis"><span>${esc(month)}-01</span><span>${esc(month)}-${String(
+        s.daily.length
+      ).padStart(2, "0")}</span></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>账户</h2><span class="note">本月收入 / 支出 / 净额</span></div>
+      <table><thead><tr><th>账户</th><th class="num">收入</th><th class="num">支出</th><th class="num">净额</th><th class="num">笔数</th></tr></thead><tbody>${accounts
+        .map(
+          (x) =>
+            `<tr><td>${esc(x.account)}</td><td class="num">${fmt(x.income)}</td><td class="num">${fmt(
+              x.expense
+            )}</td><td class="num ${x.net < 0 ? "neg" : "pos"}">${fmt(x.net)}</td><td class="num">${
+              x.count
+            }</td></tr>`
+        )
+        .join("")}</tbody></table>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>和上月、去年同月比</h2><span class="note">环比 / 同比</span></div>
+      <table><thead><tr><th>项目</th><th class="num">本月</th><th class="num">上月</th><th class="num">环比</th><th class="num">去年同月</th></tr></thead><tbody>${compareRows}</tbody></table>
+      <p class="muted small" style="margin:10px 0 0">储蓄率：本月 ${s.savingsRate}% · 上月 ${c.prev.savingsRate}% · 去年同月 ${c.yoy.savingsRate}%（${(
+        s.savingsRate - c.prev.savingsRate
+      ).toFixed(1)} pp）</p>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>本月最大支出</h2><span class="note">前 5 笔</span></div>
+      <table><thead><tr><th>日期</th><th>类别</th><th class="num">金额</th><th>备注</th></tr></thead><tbody>${topRows}</tbody></table>
+    </div>
+
+    ${
+      f.total > 0
+        ? `<div class="section"><div class="section-head"><h2>基金一句话</h2><span class="note">完整体检在「基金体检」页</span></div><p class="muted">总市值 ${fmt(
+            f.total
+          )}，前三大 ${f.top3.share}%，年费率约 ${fmt(f.feeDrag)}。${
+            f.risk ? `<span style="color:#f0c98a">${esc(f.risk)}</span>` : ""
+          }</p></div>`
+        : ""
+    }
+
+    <div class="section">
+      <div class="section-head"><h2>本地解读</h2><span class="note">不联网，按规则生成</span></div>
+      <div class="ai-box"><p>${esc(narrative(state.records, month, state.holdings)).replace(
+        /\n/g,
+        "</p><p>"
+      )}</p></div>
+      ${
+        state.aiText && state.aiMonth === month
+          ? `<div class="ai-box"><h3>AI 解读</h3>${state.aiText
+              .split(/\n+/)
+              .filter(Boolean)
+              .map((p) => `<p>${esc(p)}</p>`)
+              .join("")}<div class="meta">只发送聚合数字；不发送账户名、备注、原始流水。</div></div>`
+          : ""
+      }
+    </div>
+  `;
+}
+
+function emptyBox(title, body) {
+  return `<div class="empty"><h3>${esc(title)}</h3><p>${esc(body)}</p></div>`;
+}
+
+function renderFund() {
+  const host = $("#fundReport");
+  const f = fundDiagnostics(state.holdings);
+  if (!state.holdings.length) {
+    host.innerHTML = `
+      <div class="empty">
+        <h3>还没有基金持仓</h3>
+        <p>去「导入」页粘贴持仓 CSV，或在下面手动添加。</p>
+      </div>
+      ${manualHoldingForm()}
+    `;
+    return;
+  }
+  const themes = f.themes
+    .map(
+      (t) => `<div class="bar-row"><span class="name" title="${esc(t.theme)}">${esc(
+        t.theme
+      )}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(
+        100,
+        t.share
+      )}%;background:#e0ad5a"></div></div><span class="val">${fmt(t.value)} · ${
+        t.share
+      }%</span></div>`
+    )
+    .join("");
+  const rows = f.list
+    .map((h, i) => {
+      const pnl = h.currentValue - (h.cost || 0);
+      return `<tr>
+        <td>${esc(h.name)}<div class="muted small">${esc(h.code || "—")}</div></td>
+        <td>${esc(h.theme)}</td>
+        <td class="num">${fmt(h.currentValue)}</td>
+        <td class="num">${((h.currentValue / f.total) * 100).toFixed(1)}%</td>
+        <td class="num ${pnl < 0 ? "neg" : "pos"}">${pnl >= 0 ? "+" : ""}${fmt(pnl)}</td>
+        <td class="num">${h.feeRate}%</td>
+        <td><button class="btn danger" data-del-holding="${i}" type="button">删除</button></td>
+      </tr>`;
+    })
+    .join("");
+  const overlaps = f.overlaps.length
+    ? `<div class="risk">主题重叠：${f.overlaps
+        .map((t) => `${esc(t.theme)}（${t.funds.map(esc).join(" / ")}）`)
+        .join("；")}。同一主题多只基金，可能只是买了同一个 beta。</div>`
+    : "";
+  host.innerHTML = `
+    <div class="kpis">
+      ${kpi("总市值", fmt(f.total), `${f.list.length} 只基金`)}
+      ${kpi("累计盈亏", `${f.pnl >= 0 ? "+" : ""}${fmt(f.pnl)}`, "按成本估算", f.pnl >= 0 ? "good" : "bad")}
+      ${kpi("第一大", f.top1 ? `${f.top1.share}%` : "—", f.top1 ? esc(f.top1.name) : "", "amber")}
+      ${kpi("年费率", fmt(f.feeDrag), "持有成本估算", "amber")}
+    </div>
+    ${f.risk ? `<div class="risk">${esc(f.risk)}。</div>` : ""}
+    ${overlaps}
+    <div class="section">
+      <div class="section-head"><h2>主题暴露</h2><span class="note">按当前市值</span></div>
+      <div class="bars">${themes}</div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>持仓明细</h2><span class="note">成本 / 市值 / 费率</span></div>
+      <table><thead><tr><th>基金</th><th>主题</th><th class="num">市值</th><th class="num">占比</th><th class="num">盈亏</th><th class="num">费率</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>持仓体检</h2><span class="note">AI 只收到聚合数据</span></div>
+      <button class="btn primary" id="fundAiBtn" type="button">AI 体检</button>
+      ${
+        state.fundAiText
+          ? `<div class="ai-box">${state.fundAiText
+              .split(/\n+/)
+              .filter(Boolean)
+              .map((p) => `<p>${esc(p)}</p>`)
+              .join("")}<div class="meta">不推荐具体基金；只指出结构问题。</div></div>`
+          : ""
+      }
+    </div>
+    ${manualHoldingForm()}
+  `;
+  $("#fundAiBtn").addEventListener("click", aiFund);
+}
+
+function manualHoldingForm() {
+  return `<div class="section">
+    <div class="section-head"><h2>手动添加一只</h2><span class="note">不想做 CSV 就用这个</span></div>
+    <div class="row">
+      <input class="input" id="mhName" placeholder="名称" style="flex:2 1 140px" />
+      <input class="input" id="mhCode" placeholder="代码" style="flex:1 1 80px" />
+      <input class="input" id="mhValue" placeholder="当前市值" type="number" style="flex:1 1 100px" />
+      <input class="input" id="mhCost" placeholder="成本" type="number" style="flex:1 1 100px" />
+      <input class="input" id="mhTheme" placeholder="主题" style="flex:1 1 90px" />
+      <input class="input" id="mhFee" placeholder="费率%" type="number" step="0.1" style="flex:1 1 80px" />
+      <button class="btn primary" id="mhAdd" type="button">添加</button>
+    </div>
+  </div>`;
+}
+
+function addRule() {
+  const keyword = $("#ruleKeyword").value.trim();
+  const category = $("#ruleCategory").value.trim();
+  if (!keyword || !category) {
+    toast("关键词和归到类别都要填");
+    return;
+  }
+  state.rules.push({
+    id: `rule-${Date.now()}`,
+    keyword,
+    category,
+    account: $("#ruleAccount").value.trim(),
+    type: $("#ruleType").value,
+  });
+  save(LS_RULES, state.rules);
+  renderRules();
+  $("#ruleKeyword").value = "";
+  $("#ruleCategory").value = "";
+  $("#ruleAccount").value = "";
+  $("#ruleType").value = "";
+  toast("规则已添加");
+}
+
+function applyRulesToExisting() {
+  if (!state.rules.length) {
+    toast("还没有规则");
+    return;
+  }
+  const before = state.records.length;
+  let changed = 0;
+  state.records = applyRules(state.records, state.rules);
+  changed = state.records.filter((r) => r.ruleKeyword).length;
+  save(LS_RECORDS, state.records);
+  renderAll();
+  toast(`已应用规则：${changed} 条账单命中（共 ${before} 条）`);
+}
+
+function saveBudgets() {
+  const next = {};
+  document.querySelectorAll("[data-budget-cat]").forEach((input) => {
+    const value = toNumber(input.value);
+    if (value > 0) next[input.dataset.budgetCat] = value;
+  });
+  state.budgets[state.month] = next;
+  save(LS_BUDGETS, state.budgets);
+  renderReport();
+  toast("预算已保存");
+}
+
+function addManualHolding() {
+  const name = $("#mhName").value.trim();
+  const currentValue = toNumber($("#mhValue").value);
+  if (!name || currentValue <= 0) {
+    toast("至少填名称和当前市值");
+    return;
+  }
+  state.holdings.push({
+    code: $("#mhCode").value.trim(),
+    name,
+    amount: currentValue,
+    cost: toNumber($("#mhCost").value),
+    currentValue,
+    theme: $("#mhTheme").value.trim() || "未分类",
+    feeRate: toNumber($("#mhFee").value),
+  });
+  save(LS_HOLDINGS, state.holdings);
+  renderAll();
+  toast("已添加");
+}
+
+async function aiReport() {
+  if (state.aiBusy) return;
+  if (!state.records.length) {
+    toast("先导入账单");
+    return;
+  }
+  state.aiBusy = true;
+  const btn = $("#aiBtn");
+  btn.disabled = true;
+  btn.textContent = "解读中…";
+  try {
+    const payload = aiPayload(state.records, state.month, state.holdings, state.budgets);
+    const prompt = `你是我的财务参谋。下面是我这个月的聚合数据（不含账户名和备注）。请写一份不超过 350 字的中文月报，固定结构：
+1) 三句话总结收入、支出、结余、储蓄率；
+2) 三个异常（只根据数据，不要编造）；
+3) 两个可省项（给具体金额目标）；
+4) 一个本月决策（只做一件事）。
+不要用表格，不要用 Markdown 标题，用短段落。所有数字必须来自数据。
+数据：${JSON.stringify(payload)}`;
+    const text = await callAi(prompt, 900);
+    state.aiText = text;
+    state.aiMonth = state.month;
+    renderReport();
+    toast("AI 解读已生成");
+  } catch (err) {
+    toast(`AI 不可用：${err.message}。已保留本地解读。`);
+  } finally {
+    state.aiBusy = false;
+    btn.disabled = false;
+    btn.textContent = "AI 解读";
+  }
+}
+
+async function aiFund() {
+  if (state.aiBusy) return;
+  state.aiBusy = true;
+  const btn = $("#fundAiBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "体检中…";
+  }
+  try {
+    const f = fundDiagnostics(state.holdings);
+    const payload = {
+      total: f.total,
+      pnl: f.pnl,
+      top1: f.top1 ? { name: f.top1.name, share: f.top1.share } : null,
+      top3Share: f.top3.share,
+      feeDrag: f.feeDrag,
+      themes: f.themes.map((t) => ({ theme: t.theme, share: t.share })),
+      overlaps: f.overlaps.map((t) => ({ theme: t.theme, funds: t.funds })),
+    };
+    const prompt = `你是我的基金体检顾问。只根据下面的聚合数据，指出集中度、主题重叠、费率拖累，给出 3 条不超过 250 字的中文建议。不要推荐具体基金，不要预测涨跌。
+数据：${JSON.stringify(payload)}`;
+    const text = await callAi(prompt, 700);
+    state.fundAiText = text;
+    renderFund();
+    toast("体检完成");
+  } catch (err) {
+    toast(`AI 不可用：${err.message}`);
+  } finally {
+    state.aiBusy = false;
+    const b = $("#fundAiBtn");
+    if (b) {
+      b.disabled = false;
+      b.textContent = "AI 体检";
+    }
+  }
+}
+
+async function callAi(prompt, maxTokens) {
+  const last = Number(localStorage.getItem("moneyx.ai.last") || 0);
+  const wait = 30000 - (Date.now() - last);
+  if (wait > 0) throw new Error(`请等待 ${Math.ceil(wait / 1000)} 秒再试`);
+  localStorage.setItem("moneyx.ai.last", String(Date.now()));
+  if (location.protocol === "file:") {
+    throw new Error("file:// 模式无法调用 AI，请通过 HTTP(S) 访问，或设置 window.AI_ENDPOINT");
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 60000);
+  try {
+    const resp = await fetch(AI_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.4,
+        max_tokens: maxTokens,
+        stream: false,
+      }),
+      signal: ctrl.signal,
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    const content = data?.choices?.[0]?.message?.content;
+    if (!content) throw new Error("空响应");
+    return content.trim();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function parseAny(text, filename = "") {
+  const trimmed = String(text ?? "").trim();
+  if (!trimmed) throw new Error("内容为空");
+  if (/\.json$/i.test(filename) || trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    return { kind: "records", ...parseFinanceJson(trimmed) };
+  }
+  if (/代码\s*[,，\t]/.test(trimmed.split(/\r?\n/)[0] || "") || /current_value/i.test(trimmed.split(/\r?\n/)[0] || "")) {
+    return { kind: "holdings", ...parseHoldingsCsv(trimmed) };
+  }
+  return { kind: "records", ...parseFinanceCsv(trimmed) };
+}
+
+function importRecords(text, filename = "") {
+  try {
+    let backup = null;
+    try {
+      const obj = JSON.parse(text);
+      if (obj && obj.app === "moneyx") backup = obj;
+    } catch {
+      // not a JSON backup
+    }
+    if (backup) {
+      state.records = (backup.records || []).map(normalizeRecord).filter(Boolean);
+      state.holdings = backup.holdings || [];
+      state.rules = backup.rules || [];
+      state.budgets = backup.budgets || {};
+      save(LS_RECORDS, state.records);
+      save(LS_HOLDINGS, state.holdings);
+      save(LS_RULES, state.rules);
+      save(LS_BUDGETS, state.budgets);
+      state.month = listMonths(state.records)[0] || state.month;
+      renderAll();
+      $("#importResult").innerHTML = `已恢复 Money X-Ray 备份：<b>${state.records.length}</b> 笔账单、<b>${state.holdings.length}</b> 只基金、<b>${state.rules.length}</b> 条规则。`;
+      toast("备份已恢复");
+      return;
+    }
+
+    const parsed = parseAny(text, filename);
+    if (parsed.kind === "holdings") {
+      importHoldings(text);
+      return;
+    }
+    const records = parsed.records || [];
+    if (!records.length) {
+      $("#importResult").innerHTML = `<span class="err">没有解析到有效账单。检查日期、类型、金额三列。</span>`;
+      return;
+    }
+    const hadCurrent = state.records.some((r) => monthKey(r.date) === state.month);
+    const tagged = records.map((r) => ({ ...r, importedId: r.importedId || recordKey(r) }));
+    const withRules = applyRules(tagged, state.rules);
+    const replace = $("#replaceRecords").checked;
+    const { kept, duplicates } = dedupeIncoming(replace ? [] : state.records, withRules);
+    state.records = replace ? kept : [...state.records, ...kept];
+    state.records.sort((a, b) => a.date.localeCompare(b.date));
+    save(LS_RECORDS, state.records);
+    const months = listMonths(state.records);
+    if (!hadCurrent) state.month = months[0] || state.month;
+    renderAll();
+    const ruled = withRules.filter((r) => r.ruleKeyword).length;
+    $("#importResult").innerHTML = `已导入 <b>${kept.length}</b> 条${parsed.skipped ? `，跳过无效 ${parsed.skipped} 条` : ""}${
+      ruled ? `，规则归类 <b>${ruled}</b> 条` : ""
+    }${duplicates.length ? `，跳过重复 <b>${duplicates.length}</b> 条` : ""}。当前共 <b>${
+      state.records.length
+    }</b> 笔，覆盖 <b>${months.length}</b> 个月。`;
+    toast("账单已导入");
+  } catch (err) {
+    const message =
+      err instanceof SyntaxError ? "JSON 格式不正确，请检查备份文件是否完整" : err.message;
+    $("#importResult").innerHTML = `<span class="err">解析失败：${esc(message)}</span>`;
+  }
+}
+
+function importHoldings(text) {
+  try {
+    const { holdings, skipped } = parseHoldingsCsv(text);
+    if (!holdings.length) {
+      $("#holdingResult").innerHTML = `<span class="err">没有解析到持仓。检查表头：代码,名称,金额,成本,当前市值,主题,费率</span>`;
+      return;
+    }
+    state.holdings = holdings;
+    save(LS_HOLDINGS, state.holdings);
+    renderAll();
+    $("#holdingResult").innerHTML = `已导入 <b>${holdings.length}</b> 只基金${skipped ? `，跳过 ${skipped} 行` : ""}。`;
+    toast("持仓已导入");
+  } catch (err) {
+    $("#holdingResult").innerHTML = `<span class="err">解析失败：${esc(err.message)}</span>`;
+  }
+}
+
+async function readFile(file) {
+  if (file.size > 8 * 1024 * 1024) throw new Error("文件超过 8MB");
+  return file.text();
+}
+
+function download(name, text, type = "text/csv;charset=utf-8") {
+  const blob = new Blob([text], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function exportRaw() {
+  download(
+    `moneyx-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    JSON.stringify(
+      {
+        app: "moneyx",
+        schema_version: 2,
+        exportedAt: new Date().toISOString(),
+        records: state.records,
+        holdings: state.holdings,
+        rules: state.rules,
+        budgets: state.budgets,
+      },
+      null,
+      2
+    ),
+    "application/json"
+  );
+}
+
+function bind() {
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  $("#chooseFile").addEventListener("click", () => $("#file").click());
+  $("#file").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      importRecords(await readFile(f), f.name);
+    } catch (err) {
+      toast(err.message);
+    }
+    e.target.value = "";
+  });
+  const drop = $("#drop");
+  ["dragenter", "dragover"].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.add("over");
+    })
+  );
+  ["dragleave", "drop"].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.remove("over");
+    })
+  );
+  drop.addEventListener("drop", async (e) => {
+    const f = e.dataTransfer.files[0];
+    if (!f) return;
+    try {
+      importRecords(await readFile(f), f.name);
+    } catch (err) {
+      toast(err.message);
+    }
+  });
+  $("#importText").addEventListener("click", () => importRecords($("#paste").value));
+  $("#chooseHolding").addEventListener("click", () => $("#holdingFile").click());
+  $("#holdingFile").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      importHoldings(await readFile(f));
+    } catch (err) {
+      toast(err.message);
+    }
+    e.target.value = "";
+  });
+  $("#importHoldingText").addEventListener("click", () => importHoldings($("#holdingPaste").value));
+  $("#downloadHoldingTemplate").addEventListener("click", () =>
+    download(
+      "moneyx-holdings-template.csv",
+      "\ufeff代码,名称,金额,成本,当前市值,主题,费率\n110011,易方达中小盘,60000,55000,62000,主动权益,1.5\n"
+    )
+  );
+  $("#loadSample").addEventListener("click", loadSample);
+  $("#sampleTop")?.addEventListener("click", loadSample);
+  function loadSample() {
+    const sample = sampleData();
+    state.records = sample.records;
+    state.holdings = sample.holdings;
+    state.budgets = {
+      "2026-11": { 房租: 6500, 餐饮: 1500, SPA: 1500, 旅行: 3000, 购物: 800 },
+    };
+    save(LS_RECORDS, state.records);
+    save(LS_HOLDINGS, state.holdings);
+    save(LS_BUDGETS, state.budgets);
+    state.month = listMonths(state.records)[0];
+    state.aiText = "";
+    state.fundAiText = "";
+    renderAll();
+    setTab("report");
+    toast("已载入虚构示例，随时可清空");
+  }
+  $("#exportRaw").addEventListener("click", exportRaw);
+  $("#addRule").addEventListener("click", addRule);
+  $("#applyRules").addEventListener("click", applyRulesToExisting);
+  $("#clearAll").addEventListener("click", () => {
+    if (!state.clearArmed) {
+      state.clearArmed = true;
+      $("#clearAll").textContent = "再点一次确认清空";
+      setTimeout(() => {
+        state.clearArmed = false;
+        $("#clearAll").textContent = "清空本机数据";
+      }, 4000);
+      return;
+    }
+    state.records = [];
+    state.holdings = [];
+    state.rules = [];
+    state.budgets = {};
+    state.aiText = "";
+    state.fundAiText = "";
+    localStorage.removeItem(LS_RECORDS);
+    localStorage.removeItem(LS_HOLDINGS);
+    localStorage.removeItem(LS_RULES);
+    localStorage.removeItem(LS_BUDGETS);
+    state.clearArmed = false;
+    $("#clearAll").textContent = "清空本机数据";
+    renderAll();
+    toast("已清空");
+  });
+  $("#prevMonth").addEventListener("click", () => {
+    state.month = shiftMonth(state.month, -1);
+    renderMonthOptions();
+    renderReport();
+  });
+  $("#nextMonth").addEventListener("click", () => {
+    state.month = shiftMonth(state.month, 1);
+    renderMonthOptions();
+    renderReport();
+  });
+  $("#monthSelect").addEventListener("change", (e) => {
+    state.month = e.target.value;
+    renderReport();
+  });
+  $("#aiBtn").addEventListener("click", aiReport);
+  $("#printBtn").addEventListener("click", () => window.print());
+  $("#mdBtn").addEventListener("click", async () => {
+    const md = toReportMarkdown(state.records, state.month, state.holdings, state.aiText, state.budgets);
+    try {
+      await navigator.clipboard.writeText(md);
+      toast("Markdown 已复制");
+    } catch {
+      toast("复制失败，请手动选择页面内容");
+    }
+  });
+  document.addEventListener("click", async (e) => {
+    const copy = e.target.closest("[data-copy]");
+    if (copy) {
+      try {
+        await navigator.clipboard.writeText(copy.dataset.copy);
+        toast("已复制为待办");
+      } catch {
+        toast("复制失败");
+      }
+      return;
+    }
+    const delRule = e.target.closest("[data-del-rule]");
+    if (delRule) {
+      state.rules.splice(Number(delRule.dataset.delRule), 1);
+      save(LS_RULES, state.rules);
+      renderRules();
+      toast("规则已删除");
+      return;
+    }
+    if (e.target.id === "saveBudgets") {
+      saveBudgets();
+      return;
+    }
+    const del = e.target.closest("[data-del-holding]");
+    if (del) {
+      state.holdings.splice(Number(del.dataset.delHolding), 1);
+      save(LS_HOLDINGS, state.holdings);
+      renderAll();
+      toast("已删除");
+      return;
+    }
+    if (e.target.id === "mhAdd") addManualHolding();
+  });
+}
+
+function runSelfTest() {
+  const checks = [];
+  const ok = (name, cond) => checks.push([name, !!cond]);
+  ok("score", toNumber("¥1,234") === 1234);
+  ok("date", normalizeDate("20261120") === "2026-11-20");
+  const sample = sampleData();
+  ok("summary", summarize(sample.records, "2026-11").expense === 17200);
+  ok("funds", fundDiagnostics(sample.holdings).total === 242000);
+  ok(
+    "rules",
+    applyRules([{ id: "1", date: "2026-11-01", type: "expense", amount: 1, category: "x", remark: "咖啡" }], [
+      { keyword: "咖啡", category: "咖啡因" },
+    ])[0].category === "咖啡因"
+  );
+  ok("dom", !!document.querySelector("#monthSelect") && !!document.querySelector("#report"));
+  const passed = checks.filter(([, v]) => v).length;
+  const el = $("#selftest");
+  el.textContent = `自检 ${passed}/${checks.length}`;
+  el.className = `selftest ${passed === checks.length ? "ok" : "fail"}`;
+  window.__moneyxSelfTest = () => checks;
+}
+
+window.__moneyx = { state, renderAll, importRecords };
+bind();
+renderAll();
+setTab("import");
+runSelfTest();
+
+</script>
+</body>
+</html>

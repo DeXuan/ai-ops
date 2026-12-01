@@ -1,0 +1,27 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const BASE='http://127.0.0.1:8781';
+const errors=[];
+const b=await chromium.launch({headless:true});
+const p=await b.newPage({viewport:{width:1280,height:900}});
+p.on('pageerror',e=>errors.push(e.message));
+p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+await p.goto(`${BASE}/radar/dist/index.html`,{waitUntil:'networkidle'});
+await p.waitForSelector('#list .card');
+assert.equal(await p.locator('#list .card').count(),3);
+assert.match(await p.locator('#list .card').first().innerText(),/PILOT/);
+assert.match(await p.locator('#list .card').first().innerText(),/80/);
+await p.screenshot({path:'tests/radar-live.png',fullPage:true});
+await p.goto(`${BASE}/cockpit/dist/index.html`,{waitUntil:'networkidle'});
+await p.waitForSelector('#appTable tbody tr');
+assert.equal(await p.locator('#appTable tbody tr').count(),74);
+assert.match(await p.locator('#kpis').innerText(),/20,667|2.1万/);
+const unknown=await p.locator('#unknownList').innerText();
+assert.ok(!unknown.includes('icon.svg'),'static svg should be filtered from unknown');
+assert.match(await p.locator('#kpis').innerText(),/首页有入口 49/);
+assert.match(await p.locator('#orphanList').innerText(),/没有/);
+assert.match(await p.locator('#hiddenList').innerText(),/agora/);
+await p.screenshot({path:'tests/cockpit-live.png',fullPage:true});
+await b.close();
+if(errors.length){console.error(errors);process.exit(1)}
+console.log('live render OK');

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>钱的 X 光 · MONEY X-RAY</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">¥</div>
+      <div>
+        <h1>钱的 X 光</h1>
+        <p class="sub">MONEY X-RAY · 不记流水账，只回答这个月该怎么办</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge">数据只存本机</span>
+      <span class="badge" id="dataBadge">未导入</span>
+      <button class="btn" id="sampleTop" type="button">载入示例</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="页面">
+    <button class="tab" role="tab" data-tab="import" aria-selected="true">导入</button>
+    <button class="tab" role="tab" data-tab="report" aria-selected="false">月报</button>
+    <button class="tab" role="tab" data-tab="fund" aria-selected="false">基金体检</button>
+  </nav>
+
+  <main id="main">
+    <section id="tab-import" class="pane">
+      <div class="grid2">
+        <div class="card">
+          <h2>导入账单</h2>
+          <p class="muted">支持你在用的财务应用导出的 <b>JSON 备份</b> 或 <b>CSV</b>。CSV 表头：日期、金额、收支类型、类别、账户、备注。</p>
+          <div class="drop" id="drop">
+            <input type="file" id="file" accept=".json,.csv,.txt" hidden>
+            <button class="btn primary" id="chooseFile" type="button">选择文件</button>
+            <span class="muted">或把文件拖到这里</span>
+          </div>
+          <label class="field">
+            <span>也可以直接粘贴</span>
+            <textarea id="paste" rows="5" placeholder='{"records":[...]}  或  日期,金额,收支类型,类别,账户,备注'></textarea>
+          </label>
+          <label class="check"><input type="checkbox" id="replaceRecords"> 替换现有账单（默认合并去重）</label>
+          <button class="btn" id="importText" type="button">解析粘贴内容</button>
+          <div id="importResult" class="result" aria-live="polite"></div>
+        </div>
+
+        <div class="card">
+          <h2>导入基金持仓</h2>
+          <p class="muted">一行一只基金。字段：代码、名称、金额、成本、当前市值、主题、费率（年费率 %）。</p>
+          <div class="row">
+            <button class="btn" id="downloadHoldingTemplate" type="button">下载 CSV 模板</button>
+            <input type="file" id="holdingFile" accept=".csv,.txt" hidden>
+            <button class="btn primary" id="chooseHolding" type="button">选择持仓 CSV</button>
+          </div>
+          <label class="field">
+            <span>或粘贴持仓 CSV</span>
+            <textarea id="holdingPaste" rows="5" placeholder="代码,名称,金额,成本,当前市值,主题,费率&#10;110011,易方达中小盘,60000,55000,62000,主动权益,1.5"></textarea>
+          </label>
+          <button class="btn" id="importHoldingText" type="button">解析持仓</button>
+          <div id="holdingResult" class="result" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>自动分类规则</h2>
+        <p class="muted">导入时按关键词自动归类（借鉴 Firefly III 规则引擎）。规则按顺序匹配，第一条命中生效。</p>
+        <div id="ruleList" class="rule-list"></div>
+        <div class="rule-form">
+          <input class="input" id="ruleKeyword" placeholder="关键词，如 星巴克" />
+          <input class="input" id="ruleCategory" placeholder="归到类别，如 咖啡" />
+          <input class="input" id="ruleAccount" placeholder="账户（可选）" />
+          <select class="input" id="ruleType">
+            <option value="">全部类型</option>
+            <option value="expense">支出</option>
+            <option value="income">收入</option>
+          </select>
+          <button class="btn primary" id="addRule" type="button">添加规则</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="applyRules" type="button">应用规则到现有账单</button>
+          <span class="muted small">已有账单不会自动改；点这里批量应用。</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>数据管理</h2>
+        <p class="muted">账单和持仓只保存在这个浏览器的 localStorage；换电脑请用导出迁移。</p>
+        <div class="row">
+          <button class="btn" id="loadSample" type="button">载入示例（虚构数据）</button>
+          <button class="btn" id="exportRaw" type="button">导出原始数据</button>
+          <button class="btn danger" id="clearAll" type="button">清空本机数据</button>
+        </div>
+        <p class="muted small" id="dataStatus"></p>
+      </div>
+    </section>
+
+    <section id="tab-report" class="pane" hidden>
+      <div class="toolbar">
+        <div class="month-nav">
+          <button class="icon" id="prevMonth" type="button" aria-label="上个月">◀</button>
+          <select id="monthSelect" aria-label="选择月份"></select>
+          <button class="icon" id="nextMonth" type="button" aria-label="下个月">▶</button>
+        </div>
+        <span class="muted small" id="monthHint"></span>
+        <span class="spacer"></span>
+        <button class="btn primary" id="aiBtn" type="button">AI 解读</button>
+        <button class="btn" id="mdBtn" type="button">复制 Markdown</button>
+        <button class="btn" id="printBtn" type="button">打印</button>
+      </div>
+      <div id="report"></div>
+    </section>
+
+    <section id="tab-fund" class="pane" hidden>
+      <div id="fundReport"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>隐私：AI 只收到聚合数字，不收到账户名、备注、原始流水。</span>
+    <span id="selftest" class="selftest"></span>
+  </footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+/*__CORE__*/
+/*__UI__*/
+</script>
+</body>
+</html>

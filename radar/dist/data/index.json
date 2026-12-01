@@ -1,0 +1,27 @@
+{
+  "generated_at": "2026-12-01T12:00:00+08:00",
+  "dates": [
+    {
+      "date": "2026-12-01",
+      "generated_at": "2026-12-01T08:02:11+08:00",
+      "ai_stage": "full",
+      "ideas": 3,
+      "titles": [
+        "票据夹 · RECEIPT INBOX",
+        "巡检犬 · SITE WATCHDOG",
+        "预算教练 · BUDGET COACH"
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "generated_at": "2026-11-30T08:02:00+08:00",
+      "ai_stage": "full",
+      "ideas": 3,
+      "titles": [
+        "历史示例 A · ARCHIVE",
+        "历史示例 B · ARCHIVE",
+        "历史示例 C · ARCHIVE"
+      ]
+    }
+  ]
+}
