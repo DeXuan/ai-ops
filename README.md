@@ -158,7 +158,13 @@ server block，按需修改 alias 和 htpasswd 路径，然后验证：
 bash scripts/check_cockpit_auth.sh https://example.com/web/cockpit/ user pass
 ```
 
-脚本会检查页面和 `data/latest.json` 未登录必须 401、登录后 200。示例 cron：
+脚本会检查页面和 `data/latest.json` 未登录必须 401、登录后 200。
+
+### AI 网关安全
+
+浏览器端的 AI 按钮依赖同源 `/ai/v1/`。不要把无鉴权的 LLM 代理直接暴露在公网：
+至少加认证/短时令牌、按 IP 的配额、模型白名单、请求体与 `max_tokens` 上限；
+`limit_req` 只能限速，不能替代鉴权。示例 cron：
 
 ```cron
 0 8 * * *  flock -n /tmp/radar.lock timeout 420 python3 $OPS/radar/collect.py --skip-if-full --apps $WEB/data/apps.json --out $WEB/radar/data

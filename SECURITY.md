@@ -25,7 +25,8 @@ exposure.
 
 - Put the cockpit behind Basic Auth (an example nginx location is in
   `scripts/add_cockpit_auth.py`). Use HTTPS.
-- The AI endpoint is shared; keep its own rate limit and authentication.
+- The AI endpoint is shared; keep its own rate limit, authentication, model
+  allowlist and request-size/`max_tokens` caps. `limit_req` is not auth.
 - Do not commit `.env.local`, credentials, nginx configs, logs or screenshots
   containing real traffic.
 
