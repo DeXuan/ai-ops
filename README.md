@@ -137,7 +137,7 @@ bash scripts/check.sh
 
 包含：
 
-- Python：共享 LLM 4 项、AI 守卫 4 项、雷达 10 项、驾驶舱采集 5 项、健康探测 2 项、KB 4 项
+- Python：共享 LLM 4 项、AI 守卫 4 项、雷达 10 项、驾驶舱采集 5 项、健康探测 2 项、KB 11 项
 - Node：雷达 8 项、钱 X 光 28 项、驾驶舱 10 项、共享 UI 1 项
 - 构建：三个单文件应用
 - 浏览器（需 Playwright）：`node tests/browser-smoke.mjs`
@@ -189,6 +189,17 @@ python kb/ingest.py kb_docs --db kb/data/kb.sqlite
 python kb/server.py --db kb/data/kb.sqlite --port 8020
 # http://127.0.0.1:8020/
 ```
+
+浏览器书签也可以直接倒入：`kb/import_bookmarks.py` 会按文件夹/域名分类、
+过滤 session/内网链接、生成待导入清单，并抓取文章正文写成 Markdown：
+
+```bash
+python kb/import_bookmarks.py bookmarks.html \
+  --manifest kb/data/bookmarks_manifest.json \
+  --out kb_docs/bookmarks --limit 50 --ingest
+```
+
+清单和 `kb_docs/` 含私人链接，均已 gitignore，不要提交。
 
 详细说明见 [kb/README.md](kb/README.md)。默认只用 FTS5，零额外依赖；安装
 `sentence-transformers` 后可加 `--embed` 启用向量检索。

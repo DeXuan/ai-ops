@@ -23,7 +23,7 @@ jobs:
       - name: Release check
         run: python scripts/release_check.py
       - name: Compile Python
-        run: python -m compileall -q shared radar cockpit scripts
+        run: python -m compileall -q shared radar cockpit kb scripts
       - name: Python collector tests
         run: |
           python -m unittest shared/tests/test_llm.py
@@ -32,6 +32,7 @@ jobs:
           python -m unittest cockpit/tests/test_collect.py
           python -m unittest cockpit/tests/test_probe.py
           python -m unittest kb/tests/test_core.py
+          python -m unittest kb/tests/test_import_bookmarks.py
       - name: Node tests
         run: |
           node --test radar/tests/core.test.mjs

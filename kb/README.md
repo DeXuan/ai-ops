@@ -45,6 +45,35 @@ export KB_LLM_MODEL=gpt-4o-mini
 
 回答提示要求模型只根据检索片段作答，并用 `[1][2]` 标注来源；资料不足时明确拒答。
 
+## 导入浏览器书签
+
+Chrome/Edge 导出的 Netscape HTML 可以直接转成 KB 文档：
+
+```bash
+# 只分类、生成清单，不联网
+python kb/import_bookmarks.py bookmarks.html \
+  --manifest kb/data/bookmarks_manifest.json --no-fetch
+
+# 抓取文章正文（默认最多 50 篇），写入 kb_docs/bookmarks/ 并入库
+python kb/import_bookmarks.py bookmarks.html \
+  --manifest kb/data/bookmarks_manifest.json \
+  --out kb_docs/bookmarks \
+  --limit 50 --ingest --db kb/data/kb.sqlite
+
+# 代理坏了？显式直连
+python kb/import_bookmarks.py bookmarks.html --no-proxy --limit 10
+```
+
+- 自动按文件夹/域名分成 `Learning / AI / Dev / Life / ReadLater / Job / Work`，
+  并过滤空标题、带 ticket/session/token 的 URL、localhost/内网地址和完全重复项。
+- `Work`（华为 support/RFC/OA）默认只进清单、不抓取；需要时才加 `--include-work`。
+- 默认只抓文章型链接（博客园、CSDN、微信、知乎等），不抓工具首页/登录页。
+- 每篇写成带 frontmatter 的 Markdown（标题、来源 URL、原书签文件夹、抓取时间），
+  之后可反复 `python kb/ingest.py kb_docs --db kb/data/kb.sqlite` 增量索引。
+- **断点续跑**：重复执行会跳过清单里已 `imported` 的文章，继续抓后面的；
+  `--retry-failed` 才会重试失败/正文为空的链接。
+- 清单 `bookmarks_manifest.json` 里有私人 URL，已在 `.gitignore`；**不要提交**。
+
 ## 目录
 
 ```
@@ -53,6 +82,7 @@ kb/
 ├── embed.py       # 可选 sentence-transformers
 ├── store.py       # SQLite schema / FTS5 / 向量 BLOB
 ├── ingest.py      # 扫描/解析/增量更新
+├── import_bookmarks.py # 书签 HTML → 分类清单 → 抓正文入库
 ├── search.py      # 混合检索 + 带引用回答
 ├── server.py      # stdlib HTTP API + 单文件 UI
 ├── web/index.html # 前端

@@ -8,4 +8,5 @@ tests/*.png
 .DS_Store
 kb/data/*.sqlite
 kb/data/*.db
+kb/data/*.json
 kb_docs/

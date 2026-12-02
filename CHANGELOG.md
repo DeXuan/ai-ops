@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 — 2026-12-02
+
+- KB bookmark importer (`kb/import_bookmarks.py`): parses Netscape HTML,
+  classifies by folder/domain, filters session/private/duplicate URLs, writes
+  a manifest, fetches article bodies into Markdown, and optionally ingests.
+  Supports resumable batches (`--limit`), `--retry-failed`, `--no-proxy`,
+  and `--include-work` (Work links are listed but not fetched by default).
+- `.gitignore`: bookmark manifests and fetched content stay private.
+
 ## 0.6.0 — 2026-12-01
 
 - New `kb/` module: local-first RAG knowledge base with SQLite FTS5,
